@@ -45,8 +45,14 @@ for (const w of ways) {
 const elev = [];
 for (let i = 0; i < samples.length; i += 100) {
   const chunk = samples.slice(i, i + 100);
-  const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${chunk.map((p) => p[0]).join(",")}&longitude=${chunk.map((p) => p[1]).join(",")}`);
-  const j = r.ok ? await r.json() : { elevation: [] };
+  let j = { elevation: [] };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${chunk.map((p) => p[0]).join(",")}&longitude=${chunk.map((p) => p[1]).join(",")}`);
+      if (r.ok) { j = await r.json(); break; }
+    } catch (e) { console.warn("elevation", e.message); }
+    await new Promise((s) => setTimeout(s, 3000));
+  }
   elev.push(...chunk.map((_, k) => j.elevation?.[k] ?? null));
   await new Promise((s) => setTimeout(s, 250));
 }
@@ -55,6 +61,7 @@ for (const w of ways) {
   w.up = Math.round(e.slice(1).reduce((s, v, i) => s + Math.max(0, v - e[i]), 0));
   w.down = Math.round(e.slice(1).reduce((s, v, i) => s + Math.max(0, e[i] - v), 0));
   w.top = e.length ? Math.round(Math.max(...e)) : null;
+  if (e.length < 2) { w.up = null; w.down = null; }
   const near = w.pts.reduce((b, p) => Math.min(b, dist([HOME.lat, HOME.lng], p)), Infinity);
   w.fromHome = Math.round(near);
   delete w.sidx;

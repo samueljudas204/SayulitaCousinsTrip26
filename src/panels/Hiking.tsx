@@ -4,7 +4,7 @@ import { dayLabel, gmapsDir, km, store, sunTimes, todayInTrip } from "../lib";
 import { TRIP_DAYS } from "../data";
 import { tideTurns, type Forecast } from "../surf";
 
-export interface TrailWay { id: string; name: string | null; hw: string; surface: string | null; sac: string | null; pts: [number, number][]; m: number; up: number; down: number; top: number | null; fromHome: number }
+export interface TrailWay { id: string; name: string | null; hw: string; surface: string | null; sac: string | null; pts: [number, number][]; m: number; up: number | null; down: number | null; top: number | null; fromHome: number }
 export interface TrailSpot { id: string; name: string | null; kind: string; ele: number | null; lat: number; lng: number; fromHome: number }
 
 const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
@@ -48,7 +48,7 @@ export function HikingPanel({ ways, spots, selected, onSelect }: { ways: TrailWa
             {[...named, ...unnamed].map((w) => (
               <article key={w.id} className={`card${selected === w.id ? " sel" : ""}`} style={{ ["--c" as any]: w.hw === "track" ? "#a0662a" : "var(--k-outdoors)" }} onClick={() => onSelect(w.id)}>
                 <h3>{w.name ?? `Unnamed ${(HW[w.hw] ?? w.hw).toLowerCase()}`}</h3>
-                <div className="meta"><b>{fmtDist(w.m)}</b><span>↑ {w.up} m ↓ {w.down} m</span>{w.top != null ? <span>top {w.top} m</span> : null}<span>{HW[w.hw] ?? w.hw}{w.surface ? `, ${w.surface}` : ""}</span></div>
+                <div className="meta"><b>{fmtDist(w.m)}</b>{w.up != null ? <span>↑ {w.up} m ↓ {w.down} m</span> : null}{w.top != null ? <span>top {w.top} m</span> : null}<span>{HW[w.hw] ?? w.hw}{w.surface ? `, ${w.surface}` : ""}</span></div>
                 <div className="meta"><span>{fmtDist(w.fromHome)} from the house</span></div>
               </article>
             ))}
