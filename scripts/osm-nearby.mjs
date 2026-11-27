@@ -21,6 +21,22 @@ async function geocode() {
     if (hit) return { lat: +hit.lat, lng: +hit.lon, query: q, match: hit.display_name, exact: q === ADDRESS_QUERIES[0] && hit.type === "house" };
     await new Promise((res) => setTimeout(res, 1100));
   }
+  // Nominatim has no house number here; look for the street itself (and Casa Selva at No. 45) in Overpass.
+  try {
+    const q = `[out:json][timeout:40];(way["name"~"Chachalaca",i](around:5000,20.869,-105.440);nwr["name"~"Casa Selva",i](around:5000,20.869,-105.440););out center tags geom;`;
+    const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+    const els = r.ok ? (await r.json()).elements : [];
+    for (const e of els) console.log("street-search", e.type, e.id, e.tags?.name, JSON.stringify(e.center ?? { lat: e.lat, lon: e.lon }), e.geometry ? JSON.stringify(e.geometry.map((g) => [+g.lat.toFixed(5), +g.lon.toFixed(5)])) : "");
+    const selva = els.find((e) => /selva/i.test(e.tags?.name ?? ""));
+    const street = els.find((e) => e.type === "way" && /chachalaca/i.test(e.tags?.name ?? ""));
+    if (street?.geometry?.length) {
+      // the trailhead sits where the street ends uphill (pavement ends after ~2 blocks); use the end farthest from the plaza
+      const ends = [street.geometry[0], street.geometry[street.geometry.length - 1]];
+      const far = ends.sort((a, b) => Math.hypot(b.lat - 20.8689, b.lon + 105.4404) - Math.hypot(a.lat - 20.8689, a.lon + 105.4404))[0];
+      return { lat: far.lat, lng: far.lon, query: "osm street Calle Chachalaca (uphill end)", match: "end of Calle Chachalaca", exact: false };
+    }
+    if (selva) { const c = selva.center ?? { lat: selva.lat, lon: selva.lon }; return { lat: c.lat, lng: c.lon, query: "osm Casa Selva", match: "Casa Selva, Calle Chachalacas 45", exact: false }; }
+  } catch (e) { console.warn("street search failed", e.message); }
   return { ...FALLBACK, query: null, match: "fallback estimate", exact: false };
 }
 
