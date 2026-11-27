@@ -4,6 +4,8 @@ import { writeFile } from "node:fs/promises";
 
 const UA = "SayulitaTripApp/1.0 (personal trip planner; github actions)";
 const ADDRESS_QUERIES = [
+  "Avenida del Palmar, Sayulita, Nayarit, Mexico",
+  "Loma Linda, Sayulita, Nayarit, Mexico",
   "Calle Chachalaca 43, Sayulita, Nayarit, Mexico",
   "Calle Chachalaca, Sayulita, Nayarit, Mexico",
   "Chachalaca, Sayulita, Nayarit",
@@ -17,6 +19,14 @@ async function intersection() {
   const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
   if (!r.ok) { console.warn("intersection overpass", r.status); return null; }
   const els = (await r.json()).elements ?? [];
+  console.log("corner-search found", els.length);
+  // diagnostic: every named street north of the river
+  try {
+    const q2 = `[out:json][timeout:40];way["highway"]["name"](20.8700,-105.4480,20.8850,-105.4300);out center tags;`;
+    const r2 = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q2) });
+    const e2 = r2.ok ? (await r2.json()).elements : [];
+    console.log("north-streets", r2.status, JSON.stringify(e2.map((e) => [e.tags.name, +e.center.lat.toFixed(5), +e.center.lon.toFixed(5)])));
+  } catch (e) { console.warn("north-streets failed", e.message); }
   for (const e of els) console.log("corner-search", e.id, e.tags?.name, JSON.stringify(e.geometry?.map((g) => [+g.lat.toFixed(5), +g.lon.toFixed(5)])));
   const A = els.filter((e) => /palmar/i.test(e.tags?.name ?? "")), B = els.filter((e) => /loma linda/i.test(e.tags?.name ?? ""));
   let best = null;
