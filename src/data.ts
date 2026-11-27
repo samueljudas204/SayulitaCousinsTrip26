@@ -39,8 +39,10 @@ export interface SurfSpot {
   travel?: string;
 }
 
-// Casa Gallo: north side of town, beachfront, ~10 min walk to plaza. Street address not yet confirmed.
-export const HOME = { lat: 20.8752, lng: -105.4412, name: "Casa Gallo", est: true };
+// The house is next to the trailhead at C. Chachalaca 43 (per Samuel, Nov 27, 2026).
+// This default is an estimate; the build geocodes the address (scripts/osm-nearby.mjs) and the app
+// moves the pin to that result at startup.
+export const HOME = { lat: 20.8705, lng: -105.4385, name: "Casa Gallo (near C. Chachalaca 43)", est: true };
 export const PLAZA = { lat: 20.8689, lng: -105.4404 };
 export const TZ = "America/Bahia_Banderas";
 

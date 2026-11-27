@@ -7,7 +7,7 @@ export interface Pin { id: string; name: string; lat: number; lng: number; cat: 
 export interface Layers { walk: boolean; cart: boolean; track: boolean; highway: boolean }
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
-export const CAT_COLOR: Record<string, string> = { surf: "#0b7fa6", bar: "#c2307a", food: "#c98a00", explore: "#6a4bc4" };
+export const CAT_COLOR: Record<string, string> = { surf: "#0b7fa6", bar: "#c2307a", food: "#c98a00", explore: "#6a4bc4", cafe: "#8a5a2b", grocery: "#6f8a1f", essentials: "#4a6fa5", outdoors: "#2e9a6a", sights: "#7d4fb8", shops: "#9a6a8a" };
 
 // OpenMapTiles "transportation" classes. Hwy 200 is trunk/primary in OSM.
 const ROUTE_LAYERS: { id: keyof Layers; filter: any; paint: any }[] = [
@@ -19,11 +19,12 @@ const ROUTE_LAYERS: { id: keyof Layers; filter: any; paint: any }[] = [
 
 export default function MapView(props: {
   pins: Pin[]; selected: string | null; onSelect: (id: string) => void;
-  layers: Layers; crawl: [number, number][] | null; focus: string;
+  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
+  const homeMarker = useRef<maplibregl.Marker | null>(null);
   const latest = useRef(props);
   latest.current = props;
 
@@ -40,7 +41,7 @@ export default function MapView(props: {
     home.className = "home-pin";
     home.title = "Casa Gallo (location estimated)";
     home.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 2 11h3v10h5v-6h4v6h5V11h3z" fill="#e2462f" stroke="#fff" stroke-width="1.6"/></svg>`;
-    new maplibregl.Marker({ element: home }).setLngLat([HOME.lng, HOME.lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setText("Casa Gallo (pin estimated)")).addTo(m);
+    homeMarker.current = new maplibregl.Marker({ element: home }).setLngLat([HOME.lng, HOME.lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setText(HOME.name)).addTo(m);
 
     m.on("load", () => {
       const firstSymbol = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
@@ -78,6 +79,7 @@ export default function MapView(props: {
   }
 
   useEffect(sync, [props.pins, props.selected, props.layers, props.crawl]);
+  useEffect(() => { homeMarker.current?.setLngLat([HOME.lng, HOME.lat]); }, [props.homeKey]);
 
   // fly to the selection
   useEffect(() => {

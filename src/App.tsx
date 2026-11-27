@@ -7,9 +7,12 @@ import { VenuePanel } from "./panels/Venues";
 import { ExplorePanel } from "./panels/Explore";
 import { PlanPanel } from "./panels/Plan";
 import { PlaceDetail } from "./panels/Detail";
+import { NearbyPanel, type NearbyItem } from "./panels/Nearby";
+import { HOME } from "./data";
 
-type Mode = "surf" | "bar" | "food" | "explore" | "plan";
+type Mode = "nearby" | "surf" | "bar" | "food" | "explore" | "plan";
 const MODES: { id: Mode; label: string; color: string }[] = [
+  { id: "nearby", label: "Nearby", color: "#e2462f" },
   { id: "surf", label: "Surf", color: CAT_COLOR.surf },
   { id: "bar", label: "Bars", color: CAT_COLOR.bar },
   { id: "food", label: "Food", color: CAT_COLOR.food },
@@ -19,7 +22,7 @@ const MODES: { id: Mode; label: string; color: string }[] = [
 type Sheet = "peek" | "half" | "full";
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>(() => store.get("mode", "surf"));
+  const [mode, setMode] = useState<Mode>(() => store.get("mode", "nearby"));
   const [day, setDay] = useState(() => todayInTrip(TRIP_DAYS));
   const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>("half");
@@ -27,6 +30,21 @@ export default function App() {
   const [showLayers, setShowLayers] = useState(false);
   const [enriched, setEnriched] = useState<Record<string, Enriched>>({});
   const [extra, setExtra] = useState<FullPlace[]>([]);
+  const [nearby, setNearby] = useState<NearbyItem[]>([]);
+  const [homeInfo, setHomeInfo] = useState<{ match?: string; exact?: boolean } | null>(null);
+  const [homeKey, setHomeKey] = useState("default");
+  const [kinds, setKinds] = useState<string[]>(() => store.get("kinds", []));
+  useEffect(() => { store.set("kinds", kinds); }, [kinds]);
+
+  // House location and points of interest around it, written at build time by scripts/osm-nearby.mjs.
+  useEffect(() => {
+    fetch("./nearby.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j) return;
+      if (j.home?.lat) { HOME.lat = j.home.lat; HOME.lng = j.home.lng; setHomeKey(`${j.home.lat},${j.home.lng}`); }
+      setHomeInfo(j.home ?? null);
+      setNearby(j.items ?? []);
+    }).catch(() => { /* not built yet */ });
+  }, []);
 
   useEffect(() => { store.set("mode", mode); }, [mode]);
   useEffect(() => { store.set("layers", layers); }, [layers]);
@@ -53,13 +71,14 @@ export default function App() {
   ], [enriched, extra]);
 
   const pins: Pin[] = useMemo(() => {
+    if (mode === "nearby") return nearby.filter((i) => !kinds.length || kinds.includes(i.kind)).map((i) => ({ id: i.id, name: i.name, lat: i.lat, lng: i.lng, cat: i.kind }));
     if (mode === "surf") return [
       ...SURF.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, cat: "surf" })),
       ...places.filter((p) => p.cat === "surf").map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: "surf" })),
     ];
     const cat = mode === "plan" ? "explore" : mode;
     return places.filter((p) => p.cat === cat).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat, n: mode === "bar" ? p.crawl : undefined }));
-  }, [mode, places]);
+  }, [mode, places, nearby, kinds, homeKey]);
 
   const crawl = useMemo(() => mode === "bar"
     ? places.filter((p) => p.crawl).sort((a, b) => a.crawl! - b.crawl!).map((p) => [p.lat, p.lng] as [number, number])
@@ -81,7 +100,7 @@ export default function App() {
       </header>
 
       <div className="mapwrap">
-        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode} />
+        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey} />
         <button className="layers-btn" onClick={() => setShowLayers((v) => !v)} aria-expanded={showLayers}>Routes</button>
         {showLayers && (
           <div className="layers-pop">
@@ -104,7 +123,8 @@ export default function App() {
         <button className="grab" aria-label="Resize panel"
           onClick={() => setSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek")}><span /></button>
         <div className="sheet-body">
-          {selPlace && mode !== "surf" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
+          {selPlace && mode !== "surf" && mode !== "nearby" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
+          {mode === "nearby" && <NearbyPanel items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
           {mode === "surf" && <SurfPanel day={day} setDay={setDay} selected={selected} onSelect={select} shops={places.filter((p) => p.cat === "surf")} />}
           {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} selected={selected} onSelect={select} />}
           {mode === "explore" && <ExplorePanel places={places.filter((p) => p.cat === "explore")} selected={selected} onSelect={select} />}

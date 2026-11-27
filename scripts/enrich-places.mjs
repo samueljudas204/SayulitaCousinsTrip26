@@ -8,7 +8,11 @@ import { readFile, writeFile } from "node:fs/promises";
 const KEY = process.env.GOOGLE_MAPS_KEY;
 if (!KEY) { console.log("GOOGLE_MAPS_KEY not set; skipping Places enrichment."); process.exit(0); }
 
-const CENTER = { latitude: 20.8689, longitude: -105.4404 };
+let CENTER = { latitude: 20.8689, longitude: -105.4404 };
+try {
+  const nb = JSON.parse(await readFile(new URL("../public/nearby.json", import.meta.url), "utf8"));
+  if (nb.home?.lat) CENTER = { latitude: nb.home.lat, longitude: nb.home.lng };
+} catch { /* no nearby.json */ }
 const FIELDS = [
   "id", "displayName", "formattedAddress", "location", "rating", "userRatingCount", "priceLevel",
   "regularOpeningHours", "nationalPhoneNumber", "internationalPhoneNumber", "websiteUri", "googleMapsUri",

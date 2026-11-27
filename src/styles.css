@@ -133,7 +133,9 @@ h4 { margin: 6px 0 0; font-size: .78rem; text-transform: uppercase; letter-spaci
 .pr-name small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
 .pr-name input { margin-top: 3px; }
 .est { font-style: normal; font-size: .66rem; border: 1px dashed var(--line); border-radius: 999px; padding: 0 5px; margin-left: 6px; color: var(--muted); }
-.pr-ctl { display: grid; grid-template-columns: 1fr 64px 76px; gap: 6px; align-items: center; }
+.pr-ctl { display: grid; grid-template-columns: 1fr 64px 76px; } .pr-ctl > :first-child { justify-self: start; } .pr-ctl { gap: 6px; align-items: center; }
 .pr-ctl select, .pr-ctl input { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; background: var(--panel); min-width: 0; font-size: .85rem; }
 .pr-ctl b { text-align: right; font-family: var(--mono); font-weight: 500; }
 .maplibregl-ctrl-top-right { margin-top: env(safe-area-inset-top); }
+:root { --k-food: #c98a00; --k-bar: #c2307a; --k-cafe: #8a5a2b; --k-grocery: #6f8a1f; --k-essentials: #4a6fa5; --k-outdoors: #2e9a6a; --k-surf: #0b7fa6; --k-sights: #7d4fb8; --k-shops: #9a6a8a; --nearby: #e2462f; }
+.filters button small { opacity: .7; margin-left: 2px; }
