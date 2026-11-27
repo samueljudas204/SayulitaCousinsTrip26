@@ -4,3 +4,4 @@ dist
 .env.*
 public/nearby.json
 public/places-enriched.json
+public/trails.json

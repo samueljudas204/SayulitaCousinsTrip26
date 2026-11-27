@@ -30,6 +30,9 @@ jobs:
       - name: Pull nearby places from OpenStreetMap
         run: node scripts/osm-nearby.mjs
         continue-on-error: true
+      - name: Pull trails from OpenStreetMap
+        run: node scripts/osm-trails.mjs
+        continue-on-error: true
       - name: Fetch Google Places details
         run: npm run enrich
         env:
