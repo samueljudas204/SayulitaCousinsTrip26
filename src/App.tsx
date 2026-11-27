@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Sheet, snapHeights, isPhoneLayout, type Snap } from "./Sheet";
 import MapView, { CAT_COLOR, type Layers, type Pin } from "./MapView";
 import { PLACES, SURF, TRIP_DAYS, type Cat } from "./data";
 import { dayLabel, store, todayInTrip, type Enriched, type FullPlace } from "./lib";
@@ -22,13 +23,12 @@ const MODES: { id: Mode; label: string; color: string }[] = [
   { id: "explore", label: "Explore", color: CAT_COLOR.explore },
   { id: "plan", label: "Plan", color: "#0c7c74" },
 ];
-type Sheet = "peek" | "half" | "full";
 
 export default function App() {
   const [mode, setMode] = useState<Mode>(() => store.get("mode", "nearby"));
   const [day, setDay] = useState(() => todayInTrip(TRIP_DAYS));
   const [selected, setSelected] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<Sheet>("half");
+  const [sheet, setSheet] = useState<Snap>("half");
   const [layers, setLayers] = useState<Layers>(() => store.get("layers", { walk: true, cart: true, track: true, highway: true }));
   const [showLayers, setShowLayers] = useState(false);
   const [enriched, setEnriched] = useState<Record<string, Enriched>>({});
@@ -105,7 +105,19 @@ export default function App() {
   const crawl = null;
 
   const selPlace = places.find((p) => p.id === selected);
-  const select = (id: string) => { setSelected((s) => (s === id ? null : id)); if (sheet === "peek") setSheet("half"); };
+  const select = (id: string) => { setSelected((s) => (s === id ? null : id)); if (sheet === "closed" || sheet === "peek") setSheet("half"); };
+  const bottomInset = isPhoneLayout() ? snapHeights()[sheet] : 0;
+
+  // Bring the chosen place into view in the panel: details sit at the top, list cards scroll into view.
+  useEffect(() => {
+    if (!selected) return;
+    const t = setTimeout(() => {
+      const body = document.querySelector(".sheet-body") as HTMLElement | null; if (!body) return;
+      if (body.querySelector(".detail")) body.scrollTo({ top: 0, behavior: "smooth" });
+      else body.querySelector(".sel")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [selected]);
 
   return (
     <div className={`app sheet-${sheet}`}>
@@ -120,7 +132,7 @@ export default function App() {
       </header>
 
       <div className="mapwrap">
-        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey} lines={lines}
+        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey} lines={lines} bottomInset={bottomInset}
           onPick={picking ? (ll) => { setHome(ll); setPicking(false); } : null} />
         {picking ? <div className="pick-hint">Tap the map where the house is <button onClick={() => setPicking(false)}>Cancel</button></div> : null}
         <button className="layers-btn" onClick={() => setShowLayers((v) => !v)} aria-expanded={showLayers}>Routes</button>
@@ -141,19 +153,15 @@ export default function App() {
         )}
       </div>
 
-      <section className="sheet" aria-label={`${mode} details`}>
-        <button className="grab" aria-label="Resize panel"
-          onClick={() => setSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek")}><span /></button>
-        <div className="sheet-body">
+      <Sheet snap={sheet} setSnap={setSheet} label={`${mode} details`} title={MODES.find((m) => m.id === mode)!.label}>
           {selPlace && mode !== "surf" && mode !== "nearby" && mode !== "hike" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
-          {mode === "nearby" && <NearbyPanel onMoveHome={() => { setPicking(true); setSheet("peek"); }} onResetHome={() => { store.set("home:v2", null); window.location.reload(); }} items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
+          {mode === "nearby" && <NearbyPanel onMoveHome={() => { setPicking(true); setSheet("closed"); }} onResetHome={() => { store.set("home:v2", null); window.location.reload(); }} items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
           {mode === "hike" && <HikingPanel ways={trails.ways} spots={trails.spots} selected={selected} onSelect={select} />}
           {mode === "surf" && <SurfPanel day={day} setDay={setDay} selected={selected} onSelect={select} shops={places.filter((p) => p.cat === "surf")} />}
           {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} selected={selected} onSelect={select} />}
           {mode === "explore" && <ExplorePanel places={places.filter((p) => p.cat === "explore")} selected={selected} onSelect={select} />}
           {mode === "plan" && <PlanPanel />}
-        </div>
-      </section>
+      </Sheet>
     </div>
   );
 }

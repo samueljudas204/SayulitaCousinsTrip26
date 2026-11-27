@@ -19,7 +19,7 @@ const ROUTE_LAYERS: { id: keyof Layers; filter: any; paint: any }[] = [
 
 export default function MapView(props: {
   pins: Pin[]; selected: string | null; onSelect: (id: string) => void;
-  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; lines?: GeoJSON.FeatureCollection | null; onPick?: ((ll: { lat: number; lng: number }) => void) | null;
+  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; lines?: GeoJSON.FeatureCollection | null; onPick?: ((ll: { lat: number; lng: number }) => void) | null; bottomInset?: number;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -93,12 +93,13 @@ export default function MapView(props: {
   useEffect(() => {
     const m = map.current; if (!m || !props.selected) return;
     const p = props.pins.find((x) => x.id === props.selected);
-    if (p) { m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15), duration: 600 }); return; }
+    const inset = props.bottomInset ?? 0;
+    if (p) { m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15), offset: [0, -inset / 2], duration: 600 }); return; }
     const f = props.lines?.features.find((x) => x.properties?.id === props.selected);
     if (f && f.geometry.type === "LineString") {
       const c = f.geometry.coordinates as [number, number][];
       const b = new maplibregl.LngLatBounds(c[0], c[0]); c.forEach((x) => b.extend(x));
-      m.fitBounds(b, { padding: 60, maxZoom: 16.5, duration: 600 });
+      m.fitBounds(b, { padding: { top: 60, left: 50, right: 60, bottom: 60 + inset }, maxZoom: 16.5, duration: 600 });
     }
   }, [props.selected]);
 
@@ -110,7 +111,7 @@ export default function MapView(props: {
       if (!pts.length) return;
       const b = new maplibregl.LngLatBounds(pts[0], pts[0]);
       pts.forEach((p) => b.extend(p));
-      m.fitBounds(b, { padding: { top: 70, bottom: 60, left: 40, right: 60 }, maxZoom: 16.5, duration: 700 });
+      m.fitBounds(b, { padding: { top: 70, bottom: 60 + (latest.current.bottomInset ?? 0), left: 40, right: 60 }, maxZoom: 16.5, duration: 700 });
     };
     if (ready.current) fit(); else m.once("load", fit);
   }, [props.focus]);

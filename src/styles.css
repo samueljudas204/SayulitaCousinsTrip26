@@ -36,16 +36,24 @@ a { color: var(--accent); }
 .layers-pop small { color: var(--muted); }
 
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--panel); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,.15); display: flex; flex-direction: column; transition: height .25s ease; padding-bottom: env(safe-area-inset-bottom); }
-.sheet-peek .sheet { height: 22vh; } .sheet-half .sheet { height: 52vh; } .sheet-full .sheet { height: calc(100% - 110px - env(safe-area-inset-top)); }
-.grab { border: 0; background: none; padding: 8px 0 4px; cursor: pointer; display: grid; place-items: center; width: 100%; }
-.grab span { width: 44px; height: 5px; border-radius: 3px; background: var(--line); }
+.sheet { height: calc(var(--sheet-h, 52vh) + env(safe-area-inset-bottom)); will-change: height; }
+.sheet.dragging { transition: none; }
+.sheet-bar { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; padding: 6px max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left)); flex: none; }
+.sheet.dragging .sheet-bar { cursor: grabbing; }
+.grab-line { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; }
+.sheet-head b { font-size: 1rem; }
+.sheet-toggle { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 12px; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.sheet-body { flex: 1; min-height: 0; overscroll-behavior: contain; }
+.snap-closed .sheet-body { visibility: hidden; }
 .sheet-body { overflow-y: auto; padding: 0 max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; }
 @media (min-width: 900px) {
   .app { grid-template-columns: 430px 1fr; grid-template-rows: auto 1fr; }
   .top { grid-column: 1 / -1; }
   .mapwrap { grid-column: 2; grid-row: 2; }
   .sheet { position: static; grid-column: 1; grid-row: 2; height: auto !important; border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); min-height: 0; }
-  .grab { display: none; }
+  .sheet-bar { display: none; }
+  .sheet-body { visibility: visible !important; }
   .sheet-body { padding-top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
