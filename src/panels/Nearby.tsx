@@ -23,7 +23,7 @@ export function NearbyPanel({ onMoveHome, onResetHome, items, kinds, setKinds, s
       <div className="note small">
         <b>Around the house</b>
         <span>Everything mapped within about 1.3 km of {HOME.name}, nearest first, from OpenStreetMap.</span>
-        <span className="muted">The house pin is an estimate: C. Chachalaca isn't on the open map yet. Move it to the right spot and distances update on this phone.</span>
+        <span className="muted">The house pin is set near Av. del Palmar and C. Loma Linda. If it's off, move it and distances update on this phone.</span>
         <span><button className="linkbtn" onClick={onMoveHome}>Move house pin</button>{" · "}<button className="linkbtn" onClick={onResetHome}>Reset</button></span>
       </div>
       <div className="filters">

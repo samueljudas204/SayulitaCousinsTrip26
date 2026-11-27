@@ -36,7 +36,7 @@ export default function App() {
   const [picking, setPicking] = useState(false);
   const setHome = (ll: { lat: number; lng: number }, save = true) => {
     HOME.lat = +ll.lat.toFixed(6); HOME.lng = +ll.lng.toFixed(6);
-    if (save) store.set("home", { lat: HOME.lat, lng: HOME.lng });
+    if (save) store.set("home:v2", { lat: HOME.lat, lng: HOME.lng });
     setHomeKey(`${HOME.lat},${HOME.lng}`);
   };
   const [kinds, setKinds] = useState<string[]>(() => store.get("kinds", []));
@@ -46,7 +46,7 @@ export default function App() {
   useEffect(() => {
     fetch("./nearby.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j) return;
-      const mine = store.get<{ lat: number; lng: number } | null>("home", null);
+      const mine = store.get<{ lat: number; lng: number } | null>("home:v2", null);
       if (mine) setHome(mine, false); else if (j.home?.lat) setHome(j.home, false);
       setHomeInfo(j.home ?? null);
       setNearby(j.items ?? []);
@@ -87,9 +87,7 @@ export default function App() {
     return places.filter((p) => p.cat === cat).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat, n: mode === "bar" ? p.crawl : undefined }));
   }, [mode, places, nearby, kinds, homeKey]);
 
-  const crawl = useMemo(() => mode === "bar"
-    ? places.filter((p) => p.crawl).sort((a, b) => a.crawl! - b.crawl!).map((p) => [p.lat, p.lng] as [number, number])
-    : null, [mode, places]);
+  const crawl = null;
 
   const selPlace = places.find((p) => p.id === selected);
   const select = (id: string) => { setSelected((s) => (s === id ? null : id)); if (sheet === "peek") setSheet("half"); };
@@ -133,7 +131,7 @@ export default function App() {
           onClick={() => setSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek")}><span /></button>
         <div className="sheet-body">
           {selPlace && mode !== "surf" && mode !== "nearby" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
-          {mode === "nearby" && <NearbyPanel onMoveHome={() => { setPicking(true); setSheet("peek"); }} onResetHome={() => { store.set("home", null); window.location.reload(); }} items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
+          {mode === "nearby" && <NearbyPanel onMoveHome={() => { setPicking(true); setSheet("peek"); }} onResetHome={() => { store.set("home:v2", null); window.location.reload(); }} items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
           {mode === "surf" && <SurfPanel day={day} setDay={setDay} selected={selected} onSelect={select} shops={places.filter((p) => p.cat === "surf")} />}
           {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} selected={selected} onSelect={select} />}
           {mode === "explore" && <ExplorePanel places={places.filter((p) => p.cat === "explore")} selected={selected} onSelect={select} />}

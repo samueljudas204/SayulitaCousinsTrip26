@@ -39,10 +39,10 @@ export interface SurfSpot {
   travel?: string;
 }
 
-// The house is next to the trailhead at C. Chachalaca 43 (per Samuel, Nov 27, 2026).
+// The house is on the north beach near Av. del Palmar & C. Loma Linda (per Samuel, Nov 27, 2026).
 // This default is an estimate; the build geocodes the address (scripts/osm-nearby.mjs) and the app
 // moves the pin to that result at startup.
-export const HOME = { lat: 20.8705, lng: -105.4385, name: "Casa Gallo (near C. Chachalaca 43)", est: true };
+export const HOME = { lat: 20.8760, lng: -105.4405, name: "Casa Gallo (Av. del Palmar & C. Loma Linda)", est: true };
 export const PLAZA = { lat: 20.8689, lng: -105.4404 };
 export const TZ = "America/Bahia_Banderas";
 

@@ -8,10 +8,29 @@ const ADDRESS_QUERIES = [
   "Calle Chachalaca, Sayulita, Nayarit, Mexico",
   "Chachalaca, Sayulita, Nayarit",
 ];
-const FALLBACK = { lat: 20.8705, lng: -105.4385 }; // jungle side, east of Av. Revolución (est)
+const FALLBACK = { lat: 20.8760, lng: -105.4405 }; // north side near Av. del Palmar (est)
 const RADIUS = 1300; // meters
 
+// The house is near the corner of Av. del Palmar and C. Loma Linda (per Samuel, Nov 27, 2026).
+async function intersection() {
+  const q = `[out:json][timeout:40];(way["name"~"Palmar",i](around:4000,20.872,-105.440);way["name"~"Loma Linda",i](around:4000,20.872,-105.440););out geom tags;`;
+  const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+  if (!r.ok) { console.warn("intersection overpass", r.status); return null; }
+  const els = (await r.json()).elements ?? [];
+  for (const e of els) console.log("corner-search", e.id, e.tags?.name, JSON.stringify(e.geometry?.map((g) => [+g.lat.toFixed(5), +g.lon.toFixed(5)])));
+  const A = els.filter((e) => /palmar/i.test(e.tags?.name ?? "")), B = els.filter((e) => /loma linda/i.test(e.tags?.name ?? ""));
+  let best = null;
+  for (const a of A) for (const ga of a.geometry ?? []) for (const b of B) for (const gb of b.geometry ?? []) {
+    const d = Math.hypot(ga.lat - gb.lat, (ga.lon - gb.lon) * 0.934);
+    if (!best || d < best.d) best = { d, lat: (ga.lat + gb.lat) / 2, lng: (ga.lon + gb.lon) / 2 };
+  }
+  if (best && best.d < 0.0015) return { lat: +best.lat.toFixed(6), lng: +best.lng.toFixed(6), query: "Av. del Palmar & C. Loma Linda", match: "corner of Av. del Palmar and C. Loma Linda", exact: best.d < 0.0002 };
+  if (B[0]?.geometry?.length) { const g = B[0].geometry[Math.floor(B[0].geometry.length / 2)]; return { lat: g.lat, lng: g.lon, query: "C. Loma Linda", match: "middle of C. Loma Linda", exact: false }; }
+  return null;
+}
+
 async function geocode() {
+  try { const c = await intersection(); if (c) return c; } catch (e) { console.warn("intersection failed", e.message); }
   for (const q of ADDRESS_QUERIES) {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&countrycodes=mx&q=${encodeURIComponent(q)}`, { headers: { "User-Agent": UA } });
     if (!r.ok) continue;
