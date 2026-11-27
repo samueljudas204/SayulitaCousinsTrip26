@@ -38,7 +38,8 @@ async function overpass(c) {
     nwr["sport"~"surfing|scuba_diving"]${around};
     node["highway"="bus_stop"]${around};
   );out center tags;`;
-  for (const host of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+  for (const host of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"]) {
+    await new Promise((s) => setTimeout(s, 3000));
     const r = await fetch(host, { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
     if (r.ok) return (await r.json()).elements;
     console.warn("overpass", host, r.status);

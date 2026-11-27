@@ -9,7 +9,7 @@ on:
     - cron: "0 14 * * 1"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -38,14 +38,16 @@ jobs:
         env:
           GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
       - run: npm run build
-      - name: Save fetched map data
-        uses: actions/upload-artifact@v4
-        with:
-          name: map-data
-          path: |
-            public/nearby.json
-            public/trails.json
-          if-no-files-found: ignore
+      - name: Save fresh map data to the repo
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in public/nearby.json public/trails.json; do [ -f "$f" ] && git add "$f"; done
+          if ! git diff --cached --quiet; then
+            git commit -m "Update map data [skip ci]"
+            git push || echo "push skipped"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
