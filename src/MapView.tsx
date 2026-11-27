@@ -19,7 +19,7 @@ const ROUTE_LAYERS: { id: keyof Layers; filter: any; paint: any }[] = [
 
 export default function MapView(props: {
   pins: Pin[]; selected: string | null; onSelect: (id: string) => void;
-  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; onPick?: ((ll: { lat: number; lng: number }) => void) | null;
+  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; lines?: GeoJSON.FeatureCollection | null; onPick?: ((ll: { lat: number; lng: number }) => void) | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -48,6 +48,11 @@ export default function MapView(props: {
       for (const r of ROUTE_LAYERS) {
         m.addLayer({ id: "rt-" + r.id, type: "line", source: "openmaptiles", "source-layer": "transportation", filter: r.filter, layout: { "line-cap": "round", "line-join": "round" }, paint: r.paint }, firstSymbol);
       }
+      m.addSource("hikes", { type: "geojson", data: empty() });
+      m.addLayer({ id: "hikes-casing", type: "line", source: "hikes", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["case", ["==", ["get", "id"], ""], 7, 7], "line-opacity": 0.9 } });
+      m.addLayer({ id: "hikes", type: "line", source: "hikes", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["case", ["==", ["get", "hw"], "track"], "#a0662a", "#1f8a4c"], "line-width": 4 } });
+      m.addLayer({ id: "hikes-sel", type: "line", source: "hikes", filter: ["==", ["get", "id"], ""], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e2462f", "line-width": 6 } });
+      m.on("click", "hikes", (e: any) => { if (latest.current.onPick) return; const f = e.features?.[0]; if (f) latest.current.onSelect(f.properties.id); });
       m.addSource("crawl", { type: "geojson", data: empty() });
       m.addLayer({ id: "crawl", type: "line", source: "crawl", paint: { "line-color": "#c2307a", "line-width": 3, "line-dasharray": [2, 1.5] } });
       m.addSource("pins", { type: "geojson", data: empty() });
@@ -76,17 +81,25 @@ export default function MapView(props: {
     });
     (m.getSource("crawl") as GeoJSONSource).setData(p.crawl ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: p.crawl.map(([la, ln]) => [ln, la]) } } : empty());
     m.setFilter("pins-sel", ["==", ["get", "id"], p.selected ?? ""]);
+    (m.getSource("hikes") as GeoJSONSource).setData(p.lines ?? empty());
+    m.setFilter("hikes-sel", ["==", ["get", "id"], p.selected ?? ""]);
     for (const r of ROUTE_LAYERS) m.setLayoutProperty("rt-" + r.id, "visibility", p.layers[r.id] ? "visible" : "none");
   }
 
-  useEffect(sync, [props.pins, props.selected, props.layers, props.crawl]);
+  useEffect(sync, [props.pins, props.selected, props.layers, props.crawl, props.lines]);
   useEffect(() => { homeMarker.current?.setLngLat([HOME.lng, HOME.lat]); }, [props.homeKey]);
 
   // fly to the selection
   useEffect(() => {
     const m = map.current; if (!m || !props.selected) return;
     const p = props.pins.find((x) => x.id === props.selected);
-    if (p) m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15), duration: 600 });
+    if (p) { m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15), duration: 600 }); return; }
+    const f = props.lines?.features.find((x) => x.properties?.id === props.selected);
+    if (f && f.geometry.type === "LineString") {
+      const c = f.geometry.coordinates as [number, number][];
+      const b = new maplibregl.LngLatBounds(c[0], c[0]); c.forEach((x) => b.extend(x));
+      m.fitBounds(b, { padding: 60, maxZoom: 16.5, duration: 600 });
+    }
   }, [props.selected]);
 
   // frame the current set of pins when the mode changes

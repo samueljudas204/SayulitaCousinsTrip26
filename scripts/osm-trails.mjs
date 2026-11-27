@@ -6,8 +6,8 @@ const UA = "SayulitaTripApp/1.0 (personal trip planner; github actions)";
 let HOME = { lat: 20.8773, lng: -105.4317 };
 try { const nb = JSON.parse(await readFile(new URL("../public/nearby.json", import.meta.url), "utf8")); if (nb.home?.lat) HOME = nb.home; } catch {}
 
-const R = 4500; // meters around the house
-const q = `[out:json][timeout:90];(
+const R = 3500; // meters around the house
+const q = `[out:json][timeout:120];(
   way["highway"~"^(path|footway|track|steps|bridleway)$"](around:${R},${HOME.lat},${HOME.lng});
   relation["route"~"hiking|foot|mtb"](around:${R},${HOME.lat},${HOME.lng});
   node["tourism"="viewpoint"](around:${R},${HOME.lat},${HOME.lng});

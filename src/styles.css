@@ -141,3 +141,9 @@ h4 { margin: 6px 0 0; font-size: .78rem; text-transform: uppercase; letter-spaci
 .filters button small { opacity: .7; margin-left: 2px; }
 .pick-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; background: var(--ink); color: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: .9rem; display: flex; gap: 10px; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.25); white-space: nowrap; }
 .pick-hint button { border: 0; background: var(--panel); color: var(--ink); border-radius: 999px; padding: 2px 10px; font-weight: 600; cursor: pointer; }
+.lvl { flex: none; font-size: .72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+.lvl-easy { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.lvl-moderate { background: color-mix(in srgb, #e0a43a 20%, transparent); color: #9a6400; }
+.lvl-hard { background: color-mix(in srgb, var(--no) 15%, transparent); color: var(--no); }
+.warn { color: var(--no); margin: 4px 0 0; }
+.safety { margin: 0; padding-left: 18px; font-size: .88rem; display: flex; flex-direction: column; gap: 4px; }
