@@ -1,0 +1,78 @@
+// Pulls Google Places (New) details for every place in src/data.ts and discovers more
+// bars and restaurants in Sayulita. Writes public/places-enriched.json, which the app
+// reads at runtime. Run: GOOGLE_MAPS_KEY=... npm run enrich
+// Cost control: one Text Search per place plus a few discovery searches and one photo
+// lookup per place, about 80 calls per run. Run it weekly, and daily during the trip.
+import { readFile, writeFile } from "node:fs/promises";
+
+const KEY = process.env.GOOGLE_MAPS_KEY;
+if (!KEY) { console.log("GOOGLE_MAPS_KEY not set; skipping Places enrichment."); process.exit(0); }
+
+const CENTER = { latitude: 20.8689, longitude: -105.4404 };
+const FIELDS = [
+  "id", "displayName", "formattedAddress", "location", "rating", "userRatingCount", "priceLevel",
+  "regularOpeningHours", "nationalPhoneNumber", "internationalPhoneNumber", "websiteUri", "googleMapsUri",
+  "photos", "editorialSummary", "reservable", "liveMusic", "primaryType", "businessStatus",
+].map((f) => "places." + f).join(",");
+
+// Read place ids and queries straight from the TypeScript data file.
+const src = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
+const block = src.slice(src.indexOf("export const PLACES"), src.indexOf("export interface Excursion"));
+const items = [...block.matchAll(/id: "([^"]+)", cat: "(\w+)"[^\n]*?gq: "([^"]+)"/g)].map((m) => ({ id: m[1], cat: m[2], gq: m[3] }));
+
+async function search(textQuery, max = 1, radius = 6000) {
+  const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": FIELDS },
+    body: JSON.stringify({ textQuery, maxResultCount: max, locationBias: { circle: { center: CENTER, radius } } }),
+  });
+  if (!r.ok) throw new Error(`searchText ${r.status}: ${await r.text()}`);
+  return (await r.json()).places ?? [];
+}
+
+async function photoUri(p) {
+  const name = p.photos?.[0]?.name;
+  if (!name) return undefined;
+  const r = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=640&skipHttpRedirect=true`, { headers: { "X-Goog-Api-Key": KEY } });
+  if (!r.ok) return undefined;
+  return (await r.json()).photoUri;
+}
+
+const near = (p) => Math.abs(p.location.latitude - CENTER.latitude) < 0.25 && Math.abs(p.location.longitude - CENTER.longitude) < 0.25;
+
+async function shape(id, p, extra = {}) {
+  return {
+    id, placeId: p.id, name: p.displayName?.text, lat: p.location?.latitude, lng: p.location?.longitude,
+    address: p.formattedAddress, rating: p.rating, ratingCount: p.userRatingCount, priceLevel: p.priceLevel,
+    phone: p.internationalPhoneNumber ?? p.nationalPhoneNumber, website: p.websiteUri, mapsUri: p.googleMapsUri,
+    hours: p.regularOpeningHours?.weekdayDescriptions, periods: p.regularOpeningHours?.periods,
+    summary: p.editorialSummary?.text, reservable: p.reservable, liveMusic: p.liveMusic,
+    closed: p.businessStatus && p.businessStatus !== "OPERATIONAL" ? p.businessStatus : undefined,
+    photo: await photoUri(p), ...extra,
+  };
+}
+
+const places = [], seen = new Set();
+for (const it of items) {
+  try {
+    const [p] = await search(it.gq);
+    if (!p || !near(p)) { console.warn("no match:", it.gq); continue; }
+    seen.add(p.id);
+    places.push(await shape(it.id, p));
+    console.log("ok", it.id, p.displayName?.text, p.rating ?? "");
+  } catch (e) { console.warn("fail", it.gq, e.message); }
+}
+
+const discovered = [];
+for (const [cat, q] of [["bar", "bars in Sayulita Nayarit"], ["bar", "cocktail bar Sayulita"], ["food", "restaurants in Sayulita Nayarit"], ["food", "tacos Sayulita"]]) {
+  try {
+    for (const p of await search(q, 20, 1500)) {
+      if (seen.has(p.id) || !near(p) || (p.userRatingCount ?? 0) < 40 || (p.rating ?? 0) < 4.2) continue;
+      seen.add(p.id);
+      discovered.push(await shape("g-" + p.id.slice(-10), p, { cat, discovered: true }));
+    }
+  } catch (e) { console.warn("discover fail", q, e.message); }
+}
+
+await writeFile(new URL("../public/places-enriched.json", import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), places, discovered }, null, 0));
+console.log(`wrote ${places.length} places, ${discovered.length} discovered`);

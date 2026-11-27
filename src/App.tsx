@@ -1,0 +1,116 @@
+import { useEffect, useMemo, useState } from "react";
+import MapView, { CAT_COLOR, type Layers, type Pin } from "./MapView";
+import { PLACES, SURF, TRIP_DAYS, type Cat } from "./data";
+import { dayLabel, store, todayInTrip, type Enriched, type FullPlace } from "./lib";
+import { SurfPanel } from "./panels/Surf";
+import { VenuePanel } from "./panels/Venues";
+import { ExplorePanel } from "./panels/Explore";
+import { PlanPanel } from "./panels/Plan";
+import { PlaceDetail } from "./panels/Detail";
+
+type Mode = "surf" | "bar" | "food" | "explore" | "plan";
+const MODES: { id: Mode; label: string; color: string }[] = [
+  { id: "surf", label: "Surf", color: CAT_COLOR.surf },
+  { id: "bar", label: "Bars", color: CAT_COLOR.bar },
+  { id: "food", label: "Food", color: CAT_COLOR.food },
+  { id: "explore", label: "Explore", color: CAT_COLOR.explore },
+  { id: "plan", label: "Plan", color: "#0c7c74" },
+];
+type Sheet = "peek" | "half" | "full";
+
+export default function App() {
+  const [mode, setMode] = useState<Mode>(() => store.get("mode", "surf"));
+  const [day, setDay] = useState(() => todayInTrip(TRIP_DAYS));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Sheet>("half");
+  const [layers, setLayers] = useState<Layers>(() => store.get("layers", { walk: true, cart: true, track: true, highway: true }));
+  const [showLayers, setShowLayers] = useState(false);
+  const [enriched, setEnriched] = useState<Record<string, Enriched>>({});
+  const [extra, setExtra] = useState<FullPlace[]>([]);
+
+  useEffect(() => { store.set("mode", mode); }, [mode]);
+  useEffect(() => { store.set("layers", layers); }, [layers]);
+
+  // Google Places details, written at build time by scripts/enrich-places.mjs (optional).
+  useEffect(() => {
+    fetch("./places-enriched.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j) return;
+      const map: Record<string, Enriched> = {};
+      for (const e of j.places as Enriched[]) map[e.id] = e;
+      setEnriched(map);
+      setExtra((j.discovered as Enriched[] ?? []).map((e) => ({
+        id: e.id, cat: e.cat as Cat, name: e.name ?? "", lat: e.lat!, lng: e.lng!, note: e.summary ?? "", e,
+      })));
+    }).catch(() => { /* no enrichment yet */ });
+  }, []);
+
+  const places: FullPlace[] = useMemo(() => [
+    ...PLACES.map((p) => {
+      const e = enriched[p.id];
+      return e?.lat ? { ...p, lat: e.lat, lng: e.lng!, e } : { ...p, e };
+    }),
+    ...extra,
+  ], [enriched, extra]);
+
+  const pins: Pin[] = useMemo(() => {
+    if (mode === "surf") return [
+      ...SURF.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, cat: "surf" })),
+      ...places.filter((p) => p.cat === "surf").map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: "surf" })),
+    ];
+    const cat = mode === "plan" ? "explore" : mode;
+    return places.filter((p) => p.cat === cat).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat, n: mode === "bar" ? p.crawl : undefined }));
+  }, [mode, places]);
+
+  const crawl = useMemo(() => mode === "bar"
+    ? places.filter((p) => p.crawl).sort((a, b) => a.crawl! - b.crawl!).map((p) => [p.lat, p.lng] as [number, number])
+    : null, [mode, places]);
+
+  const selPlace = places.find((p) => p.id === selected);
+  const select = (id: string) => { setSelected((s) => (s === id ? null : id)); if (sheet === "peek") setSheet("half"); };
+
+  return (
+    <div className={`app sheet-${sheet}`}>
+      <header className="top">
+        <div className="brand"><b>Sayulita</b><span>{dayLabel(day)}</span></div>
+        <nav className="modes" role="tablist">
+          {MODES.map((m) => (
+            <button key={m.id} role="tab" aria-selected={mode === m.id} style={{ ["--c" as any]: m.color }}
+              onClick={() => { setMode(m.id); setSelected(null); }}>{m.label}</button>
+          ))}
+        </nav>
+      </header>
+
+      <div className="mapwrap">
+        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode} />
+        <button className="layers-btn" onClick={() => setShowLayers((v) => !v)} aria-expanded={showLayers}>Routes</button>
+        {showLayers && (
+          <div className="layers-pop">
+            <b>Show on map</b>
+            {([
+              ["cart", "Cart-friendly streets", "#14a3a0"],
+              ["walk", "Walking paths & trails", "#1f8a4c"],
+              ["track", "Dirt tracks (walk; carts with care)", "#a0662a"],
+              ["highway", "Highway: no golf carts", "#e2462f"],
+            ] as [keyof Layers, string, string][]).map(([k, label, c]) => (
+              <label key={k}><input type="checkbox" checked={layers[k]} onChange={(e) => setLayers({ ...layers, [k]: e.target.checked })} />
+                <i style={{ background: c }} />{label}</label>
+            ))}
+            <small>From OpenStreetMap. Carts follow normal traffic rules and one-way streets.</small>
+          </div>
+        )}
+      </div>
+
+      <section className="sheet" aria-label={`${mode} details`}>
+        <button className="grab" aria-label="Resize panel"
+          onClick={() => setSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek")}><span /></button>
+        <div className="sheet-body">
+          {selPlace && mode !== "surf" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
+          {mode === "surf" && <SurfPanel day={day} setDay={setDay} selected={selected} onSelect={select} shops={places.filter((p) => p.cat === "surf")} />}
+          {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} selected={selected} onSelect={select} />}
+          {mode === "explore" && <ExplorePanel places={places.filter((p) => p.cat === "explore")} selected={selected} onSelect={select} />}
+          {mode === "plan" && <PlanPanel />}
+        </div>
+      </section>
+    </div>
+  );
+}
