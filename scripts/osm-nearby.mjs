@@ -3,7 +3,7 @@
 import { writeFile } from "node:fs/promises";
 
 const UA = "SayulitaTripApp/1.0 (personal trip planner; github actions)";
-const RADIUS = 1300; // meters
+const RADIUS = 1800; // meters: reaches the plaza and the south end of town from the north beach
 
 // The house is near the corner of Av. del Palmar and C. Loma Linda (per Samuel, Nov 27, 2026).
 // Corner taken from OSM street geometry: Av. del Palmar passes (20.87740,-105.43161) and
@@ -72,7 +72,7 @@ try {
     });
   }
 } catch (e) { console.warn(e.message); }
-items.sort((a, b) => a.m - b.m);
+items = items.filter((i) => i.m <= RADIUS * 1.2); items.sort((a, b) => a.m - b.m);
 await writeFile(new URL("../public/nearby.json", import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), home, radius: RADIUS, items }));
 console.log(`NEARBY ${items.length} items`);
 for (const k of ["food", "bar", "cafe", "grocery", "essentials", "outdoors", "surf", "sights", "shops"]) {
