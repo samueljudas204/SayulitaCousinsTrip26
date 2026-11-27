@@ -61,6 +61,7 @@ try {
     if (!kind || lat == null) continue;
     const name = t.name ?? t["name:en"] ?? (kind === "essentials" ? ({ atm: "ATM", pharmacy: "Pharmacy", bus_stop: "Bus stop", toilets: "Public toilets", drinking_water: "Drinking water", taxi: "Taxi stand" }[t.amenity ?? t.highway] ?? null) : kind === "outdoors" && t.natural === "beach" ? "Beach" : null);
     if (!name) continue;
+    if (/palmar trapiche/i.test(name)) continue; // permanently closed (Wanderlog, Nov 2026)
     const key = name.toLowerCase() + "|" + kind;
     if (seen.has(key) && kind !== "essentials") continue;
     seen.add(key);

@@ -14,9 +14,16 @@ const q = `[out:json][timeout:90];(
   node["natural"~"peak|cave_entrance|beach"](around:${R},${HOME.lat},${HOME.lng});
   way["natural"="beach"](around:${R},${HOME.lat},${HOME.lng});
 );out geom tags;`;
-const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
-if (!res.ok) { console.warn("overpass", res.status); process.exit(0); }
-const els = (await res.json()).elements ?? [];
+let els = null;
+for (const host of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"]) {
+  try {
+    const res = await fetch(host, { method: "POST", headers: { "User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+    if (res.ok) { els = (await res.json()).elements ?? []; break; }
+    console.warn("overpass", host, res.status);
+  } catch (e) { console.warn("overpass", host, e.message); }
+  await new Promise((s) => setTimeout(s, 5000));
+}
+if (!els) { console.warn("overpass unavailable; keeping no trails"); process.exit(0); }
 
 const rad = Math.PI / 180;
 const dist = (a, b) => { const h = Math.sin(((b[0] - a[0]) * rad) / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(((b[1] - a[1]) * rad) / 2) ** 2; return 2 * 6371e3 * Math.asin(Math.sqrt(h)); };
