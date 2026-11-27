@@ -38,6 +38,14 @@ jobs:
         env:
           GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
       - run: npm run build
+      - name: Save fetched map data
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-data
+          path: |
+            public/nearby.json
+            public/trails.json
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

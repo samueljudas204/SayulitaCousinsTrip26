@@ -74,6 +74,7 @@ try {
   }
 } catch (e) { console.warn(e.message); }
 items = items.filter((i) => i.m <= RADIUS * 1.2); items.sort((a, b) => a.m - b.m);
+if (items.length < 10) { console.warn(`NEARBY only ${items.length} items; keeping the saved copy`); process.exit(0); }
 await writeFile(new URL("../public/nearby.json", import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), home, radius: RADIUS, items }));
 console.log(`NEARBY ${items.length} items`);
 for (const k of ["food", "bar", "cafe", "grocery", "essentials", "outdoors", "surf", "sights", "shops"]) {

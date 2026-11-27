@@ -23,7 +23,7 @@ for (const host of ["https://overpass-api.de/api/interpreter", "https://overpass
   } catch (e) { console.warn("overpass", host, e.message); }
   await new Promise((s) => setTimeout(s, 5000));
 }
-if (!els) { console.warn("overpass unavailable; keeping no trails"); process.exit(0); }
+if (!els) { console.warn("overpass unavailable; keeping the saved copy"); process.exit(0); }
 
 const rad = Math.PI / 180;
 const dist = (a, b) => { const h = Math.sin(((b[0] - a[0]) * rad) / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(((b[1] - a[1]) * rad) / 2) ** 2; return 2 * 6371e3 * Math.asin(Math.sqrt(h)); };
@@ -62,12 +62,15 @@ for (const w of ways) {
 ways.sort((a, b) => a.fromHome - b.fromHome);
 
 const spots = els.filter((e) => e.type === "node" || (e.type === "way" && e.tags?.natural === "beach")).map((e) => {
-  const lat = e.lat ?? e.geometry?.[0]?.lat, lon = e.lon ?? e.geometry?.[0]?.lon;
+  const g = e.geometry ?? [];
+  const lat = e.lat ?? (g.length ? g.reduce((s, p) => s + p.lat, 0) / g.length : undefined);
+  const lon = e.lon ?? (g.length ? g.reduce((s, p) => s + p.lon, 0) / g.length : undefined);
   const t = e.tags ?? {};
   return { id: "n" + e.id, name: t.name ?? null, kind: t.tourism === "viewpoint" ? "viewpoint" : t.natural, ele: t.ele ? +t.ele : null, lat, lng: lon, fromHome: Math.round(dist([HOME.lat, HOME.lng], [lat, lon])) };
 }).filter((s) => s.lat && (s.name || s.kind === "viewpoint" || s.kind === "peak"));
 
 const routes = els.filter((e) => e.type === "relation").map((e) => ({ id: "r" + e.id, name: e.tags?.name, type: e.tags?.route }));
+if (ways.length < 5) { console.warn("too few trails; keeping the saved copy"); process.exit(0); }
 await writeFile(new URL("../public/trails.json", import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), home: HOME, ways, spots, routes }));
 console.log(`TRAILS ${ways.length} ways, ${spots.length} spots, ${routes.length} routes`);
 for (const w of ways.slice(0, 60)) console.log("way", w.id, w.name ?? "(unnamed)", w.hw, `${w.m}m`, `+${w.up}/-${w.down}m top ${w.top}`, `home ${w.fromHome}m`, JSON.stringify([w.pts[0], w.pts[w.pts.length - 1]]));
