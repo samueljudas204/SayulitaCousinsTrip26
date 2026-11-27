@@ -139,3 +139,5 @@ h4 { margin: 6px 0 0; font-size: .78rem; text-transform: uppercase; letter-spaci
 .maplibregl-ctrl-top-right { margin-top: env(safe-area-inset-top); }
 :root { --k-food: #c98a00; --k-bar: #c2307a; --k-cafe: #8a5a2b; --k-grocery: #6f8a1f; --k-essentials: #4a6fa5; --k-outdoors: #2e9a6a; --k-surf: #0b7fa6; --k-sights: #7d4fb8; --k-shops: #9a6a8a; --nearby: #e2462f; }
 .filters button small { opacity: .7; margin-left: 2px; }
+.pick-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; background: var(--ink); color: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: .9rem; display: flex; gap: 10px; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.25); white-space: nowrap; }
+.pick-hint button { border: 0; background: var(--panel); color: var(--ink); border-radius: 999px; padding: 2px 10px; font-weight: 600; cursor: pointer; }

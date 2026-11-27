@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { gmapsDir } from "../lib";
+import { gmapsDir, km } from "../lib";
 import { HOME } from "../data";
 
 export interface NearbyItem { id: string; kind: string; name: string; lat: number; lng: number; m: number; type?: string; hours?: string; phone?: string; website?: string; addr?: string }
@@ -11,19 +11,20 @@ export const KINDS: { id: string; label: string }[] = [
 
 const walk = (m: number) => { const d = m * 1.3; return d < 1000 ? `${Math.round(d / 10) * 10} m · ${Math.max(1, Math.round(d / 80))} min walk` : `${(d / 1000).toFixed(1)} km · ${Math.round(d / 80)} min walk`; };
 
-export function NearbyPanel({ items, kinds, setKinds, selected, onSelect, homeInfo }: {
-  items: NearbyItem[]; kinds: string[]; setKinds: (k: string[]) => void; selected: string | null; onSelect: (id: string) => void;
-  homeInfo: { match?: string; exact?: boolean; updatedAt?: string } | null;
+export function NearbyPanel({ onMoveHome, onResetHome, items, kinds, setKinds, selected, onSelect, homeInfo }: {
+  onMoveHome: () => void; onResetHome: () => void; items: NearbyItem[]; kinds: string[]; setKinds: (k: string[]) => void; selected: string | null; onSelect: (id: string) => void;
+  homeInfo?: { match?: string; exact?: boolean; updatedAt?: string } | null;
 }) {
   const [limit, setLimit] = useState(60);
-  const shown = items.filter((i) => !kinds.length || kinds.includes(i.kind));
+  const shown = items.filter((i) => !kinds.length || kinds.includes(i.kind)).map((i) => ({ ...i, m: Math.round(km(HOME, i) * 1000) })).sort((a, b) => a.m - b.m);
   const counts = Object.fromEntries(KINDS.map((k) => [k.id, items.filter((i) => i.kind === k.id).length]));
   return (
     <div className="panel">
       <div className="note small">
         <b>Around the house</b>
         <span>Everything mapped within about 1.3 km of {HOME.name}, nearest first, from OpenStreetMap.</span>
-        {homeInfo ? <span className="muted">House pin: {homeInfo.exact ? "matched to the address" : `approximate (${homeInfo.match ?? "estimate"})`}. Ask me to nudge it once you know the exact spot.</span> : <span className="muted">Nearby data loads with the next build.</span>}
+        <span className="muted">The house pin is an estimate: C. Chachalaca isn't on the open map yet. Move it to the right spot and distances update on this phone.</span>
+        <span><button className="linkbtn" onClick={onMoveHome}>Move house pin</button>{" · "}<button className="linkbtn" onClick={onResetHome}>Reset</button></span>
       </div>
       <div className="filters">
         {KINDS.filter((k) => counts[k.id]).map((k) => (

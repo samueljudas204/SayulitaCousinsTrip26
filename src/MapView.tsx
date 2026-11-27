@@ -19,7 +19,7 @@ const ROUTE_LAYERS: { id: keyof Layers; filter: any; paint: any }[] = [
 
 export default function MapView(props: {
   pins: Pin[]; selected: string | null; onSelect: (id: string) => void;
-  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string;
+  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; onPick?: ((ll: { lat: number; lng: number }) => void) | null;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -55,7 +55,8 @@ export default function MapView(props: {
       m.addLayer({ id: "pins", type: "circle", source: "pins", paint: { "circle-radius": ["case", ["has", "n"], 12, 9], "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
       m.addLayer({ id: "pins-num", type: "symbol", source: "pins", filter: ["has", "n"], layout: { "text-field": ["to-string", ["get", "n"]], "text-font": ["Noto Sans Bold"], "text-size": 12, "text-allow-overlap": true }, paint: { "text-color": "#ffffff" } });
       m.addLayer({ id: "pins-label", type: "symbol", source: "pins", minzoom: 14, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top", "text-optional": true }, paint: { "text-color": "#14231f", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } });
-      const pick = (e: any) => { const f = e.features?.[0]; if (f) latest.current.onSelect(f.properties.id); };
+      const pick = (e: any) => { if (latest.current.onPick) return; const f = e.features?.[0]; if (f) latest.current.onSelect(f.properties.id); };
+      m.on("click", (e) => { const cb = latest.current.onPick; if (cb) cb({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
       m.on("click", "pins", pick);
       m.on("mouseenter", "pins", () => (m.getCanvas().style.cursor = "pointer"));
       m.on("mouseleave", "pins", () => (m.getCanvas().style.cursor = ""));
@@ -101,6 +102,7 @@ export default function MapView(props: {
     if (ready.current) fit(); else m.once("load", fit);
   }, [props.focus]);
 
+  useEffect(() => { const c = map.current?.getCanvas(); if (c) c.style.cursor = props.onPick ? "crosshair" : ""; }, [props.onPick]);
   return <div ref={el} className="map" />;
 }
 

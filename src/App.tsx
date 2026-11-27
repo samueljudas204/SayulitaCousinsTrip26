@@ -33,6 +33,12 @@ export default function App() {
   const [nearby, setNearby] = useState<NearbyItem[]>([]);
   const [homeInfo, setHomeInfo] = useState<{ match?: string; exact?: boolean } | null>(null);
   const [homeKey, setHomeKey] = useState("default");
+  const [picking, setPicking] = useState(false);
+  const setHome = (ll: { lat: number; lng: number }, save = true) => {
+    HOME.lat = +ll.lat.toFixed(6); HOME.lng = +ll.lng.toFixed(6);
+    if (save) store.set("home", { lat: HOME.lat, lng: HOME.lng });
+    setHomeKey(`${HOME.lat},${HOME.lng}`);
+  };
   const [kinds, setKinds] = useState<string[]>(() => store.get("kinds", []));
   useEffect(() => { store.set("kinds", kinds); }, [kinds]);
 
@@ -40,7 +46,8 @@ export default function App() {
   useEffect(() => {
     fetch("./nearby.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j) return;
-      if (j.home?.lat) { HOME.lat = j.home.lat; HOME.lng = j.home.lng; setHomeKey(`${j.home.lat},${j.home.lng}`); }
+      const mine = store.get<{ lat: number; lng: number } | null>("home", null);
+      if (mine) setHome(mine, false); else if (j.home?.lat) setHome(j.home, false);
       setHomeInfo(j.home ?? null);
       setNearby(j.items ?? []);
     }).catch(() => { /* not built yet */ });
@@ -100,7 +107,9 @@ export default function App() {
       </header>
 
       <div className="mapwrap">
-        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey} />
+        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey}
+          onPick={picking ? (ll) => { setHome(ll); setPicking(false); } : null} />
+        {picking ? <div className="pick-hint">Tap the map where the house is <button onClick={() => setPicking(false)}>Cancel</button></div> : null}
         <button className="layers-btn" onClick={() => setShowLayers((v) => !v)} aria-expanded={showLayers}>Routes</button>
         {showLayers && (
           <div className="layers-pop">
@@ -124,7 +133,7 @@ export default function App() {
           onClick={() => setSheet(sheet === "peek" ? "half" : sheet === "half" ? "full" : "peek")}><span /></button>
         <div className="sheet-body">
           {selPlace && mode !== "surf" && mode !== "nearby" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
-          {mode === "nearby" && <NearbyPanel items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
+          {mode === "nearby" && <NearbyPanel onMoveHome={() => { setPicking(true); setSheet("peek"); }} onResetHome={() => { store.set("home", null); window.location.reload(); }} items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
           {mode === "surf" && <SurfPanel day={day} setDay={setDay} selected={selected} onSelect={select} shops={places.filter((p) => p.cat === "surf")} />}
           {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} selected={selected} onSelect={select} />}
           {mode === "explore" && <ExplorePanel places={places.filter((p) => p.cat === "explore")} selected={selected} onSelect={select} />}
