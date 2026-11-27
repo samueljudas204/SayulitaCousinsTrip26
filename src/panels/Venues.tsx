@@ -34,7 +34,7 @@ export function VenuePanel({ cat, day, setDay, places, selected, onSelect }: {
             extra={p.nights?.[dow] ? <div className="chips"><span className="chip ok">{p.nights[dow]}</span></div> : null} />)}</div>
         </>
       ) : (
-        <div className="note small">Book ahead for 14, especially Dec 23–24 when many kitchens close early for Nochebuena.</div>
+        <div className="note small">Book ahead for 14, especially Dec 19–22, the peak pre-Christmas weekend.</div>
       )}
       <div className="filters">
         <h4>{cat === "bar" ? "More bars" : "Places to eat"}</h4>

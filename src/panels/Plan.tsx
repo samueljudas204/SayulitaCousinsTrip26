@@ -35,7 +35,7 @@ export function PlanPanel() {
       <div className="daylist">
         {TRIP_DAYS.map((d) => {
           const items = EXCURSIONS.filter((x) => st[x.id].on && st[x.id].day === d).map((x) => x.name);
-          const extra = d === TRIP_DAYS[0] ? "Arrive ~3–4 PM" : d === "2026-12-23" ? "Most flights home" : d === "2026-12-24" ? "Stay unconfirmed" : "";
+          const extra = d === TRIP_DAYS[0] ? "Arrive ~3–4 PM" : d === "2026-12-23" ? "Checkout · flights home" : "";
           return <div key={d}><b>{dayLabel(d)}</b><span>{items.join(" · ") || "Open"}{extra ? <em> · {extra}</em> : null}</span></div>;
         })}
       </div>

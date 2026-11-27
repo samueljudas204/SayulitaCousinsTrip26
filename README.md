@@ -1,6 +1,6 @@
 # Sayulita Trip
 
-Phone web app for the Dec 15–24, 2026 Sayulita trip: map centered on Casa Gallo, walking trails and cart-friendly streets, live surf, bars (with crawl route), food, explore, and a plan-and-price tool.
+Phone web app for the Dec 15–23, 2026 Sayulita trip: map centered on Casa Gallo, walking trails and cart-friendly streets, live surf, bars (with crawl route), food, explore, and a plan-and-price tool.
 
 - **Map:** MapLibre GL + OpenFreeMap (OpenStreetMap data, no key). Route layers highlight paths, dirt tracks, cart-friendly streets and the highway (no golf carts).
 - **Surf:** Open-Meteo marine + wind forecasts (no key), with tides from sea-level height. Scores are a rule of thumb.
