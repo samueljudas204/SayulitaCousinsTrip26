@@ -100,7 +100,7 @@ export interface Enriched {
   id: string; placeId?: string; name?: string; lat?: number; lng?: number; address?: string;
   rating?: number; ratingCount?: number; priceLevel?: string; phone?: string; website?: string; mapsUri?: string;
   hours?: string[]; periods?: Period[]; photo?: string; summary?: string; reservable?: boolean; liveMusic?: boolean;
-  cat?: "bar" | "food"; discovered?: boolean;
+  cat?: "bar" | "food"; discovered?: boolean; osm?: boolean;
 }
 
 export type FullPlace = Place & { e?: Enriched };
@@ -108,3 +108,44 @@ export type FullPlace = Place & { e?: Enriched };
 export const PRICE: Record<string, string> = {
   PRICE_LEVEL_FREE: "Free", PRICE_LEVEL_INEXPENSIVE: "$", PRICE_LEVEL_MODERATE: "$$", PRICE_LEVEL_EXPENSIVE: "$$$", PRICE_LEVEL_VERY_EXPENSIVE: "$$$$",
 };
+
+/**
+ * OpenStreetMap opening_hours to Google-style periods, for "Open now".
+ * Handles the common forms: "Mo-Fr 09:00-17:00; Sa 10:00-14:00", "Tu off", "17:30-23:30", "24/7",
+ * several time ranges per rule, and closing after midnight. Returns undefined for anything fancier.
+ */
+export function osmPeriods(oh?: string): Period[] | undefined {
+  if (!oh) return undefined;
+  const s = oh.trim();
+  if (s === "24/7") return [{ open: { day: 0, hour: 0, minute: 0 } }];
+  const D = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const days: Record<number, [number, number][]> = {};
+  for (const raw of s.split(";")) {
+    const rule = raw.trim(); if (!rule) continue;
+    const m = rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)+)?\s*(.*)$/);
+    if (!m) return undefined;
+    let ds: number[] = [];
+    if (m[1]) {
+      for (const part of m[1].split(",").map((x) => x.trim()).filter(Boolean)) {
+        const [a, b] = part.split("-").map((x) => D.indexOf(x.trim()));
+        if (a < 0 || (b !== undefined && b < 0)) return undefined;
+        if (b === undefined) ds.push(a); else for (let d = a; ; d = (d + 1) % 7) { ds.push(d); if (d === b) break; }
+      }
+    } else ds = [0, 1, 2, 3, 4, 5, 6];
+    const rest = m[2].trim();
+    if (/^(off|closed)$/i.test(rest)) { for (const d of ds) days[d] = []; continue; }
+    const ranges: [number, number][] = [];
+    for (const r of rest.split(",")) {
+      const t = r.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/);
+      if (!t) return undefined;
+      ranges.push([+t[1] * 60 + +t[2], +t[3] * 60 + +t[4]]);
+    }
+    for (const d of ds) days[d] = ranges;
+  }
+  const out: Period[] = [];
+  for (const [d, rs] of Object.entries(days)) for (const [o, c] of rs) {
+    const day = +d, cd = c <= o ? (day + 1) % 7 : day, cm = c % 1440;
+    out.push({ open: { day, hour: Math.floor(o / 60), minute: o % 60 }, close: { day: cd, hour: Math.floor(cm / 60), minute: cm % 60 } });
+  }
+  return out.length ? out : undefined;
+}

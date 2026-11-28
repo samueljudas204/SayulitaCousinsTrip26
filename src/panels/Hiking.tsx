@@ -1,3 +1,4 @@
+import { AddToDay } from "./AddToDay";
 import { HIKES, SAFETY } from "../hikes";
 import { HOME } from "../data";
 import { dayLabel, gmapsDir, km, store, sunTimes, todayInTrip } from "../lib";
@@ -36,7 +37,7 @@ export function HikingPanel({ ways, spots, selected, onSelect }: { ways: TrailWa
             <p className="muted small">{h.how}</p>
             {h.warn ? <p className="warn small">{h.warn}</p> : null}
             <div className="chips">{h.tide ? <span className="chip">Tide matters</span> : null}{h.guide ? <span className="chip">Guide advised</span> : null}<span className="chip">Source: {h.src}</span></div>
-            <div className="links" onClick={(e) => e.stopPropagation()}><a href={gmapsDir(h)} target="_blank" rel="noopener">Directions to start</a></div>
+            <div className="links" onClick={(e) => e.stopPropagation()}><a href={gmapsDir(h)} target="_blank" rel="noopener">Directions to start</a><AddToDay place={{ id: h.id, name: h.name, lat: h.lat, lng: h.lng, cat: "outdoors" }} /></div>
           </article>
         ))}
       </div>

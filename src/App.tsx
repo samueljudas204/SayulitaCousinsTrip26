@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Sheet, snapHeights, isPhoneLayout, type Snap } from "./Sheet";
 import MapView, { CAT_COLOR, type Layers, type Pin } from "./MapView";
 import { PLACES, SURF, TRIP_DAYS, type Cat } from "./data";
-import { dayLabel, store, todayInTrip, type Enriched, type FullPlace } from "./lib";
+import { dayLabel, km, osmPeriods, store, todayInTrip, type Enriched, type FullPlace } from "./lib";
+import { JournalPanel } from "./panels/Journal";
+import { sortEntries, useJournal } from "./journal";
+import { tipFor, VENUE_TIPS, type VenueTip } from "./venue-notes";
 import { SurfPanel } from "./panels/Surf";
 import { VenuePanel } from "./panels/Venues";
 import { ExplorePanel } from "./panels/Explore";
@@ -13,15 +16,16 @@ import { HikingPanel, type TrailWay, type TrailSpot } from "./panels/Hiking";
 import { HIKES } from "./hikes";
 import { HOME } from "./data";
 
-type Mode = "nearby" | "hike" | "surf" | "bar" | "food" | "explore" | "plan";
+type Mode = "nearby" | "journal" | "hike" | "surf" | "bar" | "food" | "explore" | "plan";
 const MODES: { id: Mode; label: string; color: string }[] = [
   { id: "nearby", label: "Nearby", color: "#e2462f" },
+  { id: "journal", label: "Journal", color: "#d9771e" },
   { id: "hike", label: "Hiking", color: "#2e9a6a" },
   { id: "surf", label: "Surf", color: CAT_COLOR.surf },
   { id: "bar", label: "Bars", color: CAT_COLOR.bar },
   { id: "food", label: "Food", color: CAT_COLOR.food },
   { id: "explore", label: "Explore", color: CAT_COLOR.explore },
-  { id: "plan", label: "Plan", color: "#0c7c74" },
+  { id: "plan", label: "Costs", color: "#0c7c74" },
 ];
 
 export default function App() {
@@ -80,16 +84,57 @@ export default function App() {
     }).catch(() => { /* no enrichment yet */ });
   }, []);
 
-  const places: FullPlace[] = useMemo(() => [
-    ...PLACES.map((p) => {
-      const e = enriched[p.id];
-      return e?.lat ? { ...p, lat: e.lat, lng: e.lng!, e } : { ...p, e };
-    }),
-    ...extra,
-  ], [enriched, extra]);
+  // Every bar, restaurant and cafe in town from OpenStreetMap, written at build time by scripts/osm-venues.mjs.
+  const [venues, setVenues] = useState<{ id: string; kind: string; name: string; lat: number; lng: number; type?: string; hours?: string; phone?: string; website?: string; addr?: string }[]>([]);
+  useEffect(() => {
+    fetch("./venues.json").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setVenues(j.items ?? []); }).catch(() => {});
+  }, []);
+
+  const { places, tipsOffMap } = useMemo(() => {
+    const base: FullPlace[] = [
+      ...PLACES.map((p) => {
+        const e = enriched[p.id];
+        return e?.lat ? { ...p, lat: e.lat, lng: e.lng!, e } : { ...p, e };
+      }),
+      ...extra,
+    ];
+    const key = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").replace(/^(the|el|la|los|las|bar|cafe)/, "");
+    const known = base.filter((p) => p.cat === "bar" || p.cat === "food");
+    const used = new Set<VenueTip>();
+    const fromOsm: FullPlace[] = [];
+    for (const v of venues) {
+      const k = key(v.name);
+      const dup = known.some((p) => { const pk = key(p.name); return pk && k && (pk === k || ((pk.startsWith(k) || k.startsWith(pk)) && Math.min(pk.length, k.length) >= 4) || (km(p, v) < 0.04 && pk.slice(0, 4) === k.slice(0, 4))); });
+      if (dup) continue;
+      const tip = tipFor(v.name);
+      if (tip) used.add(tip);
+      fromOsm.push({
+        id: v.id, cat: tip?.cat ?? (v.kind === "bar" ? "bar" : "food"), name: v.name, lat: v.lat, lng: v.lng,
+        note: tip?.note ?? "", type: tip?.type ?? v.type, price: tip?.price, hours: v.hours, addr: v.addr, osm: true, pick: !!tip, cafe: v.kind === "cafe",
+        e: { id: v.id, periods: osmPeriods(v.hours), phone: v.phone, website: v.website && /^https?:\/\//.test(v.website) ? v.website : undefined, osm: true },
+      });
+    }
+    // tips that match a curated place count as used too
+    for (const t of VENUE_TIPS) if (known.some((p) => t.m.test(p.name))) used.add(t);
+    return { places: [...base, ...fromOsm], tipsOffMap: VENUE_TIPS.filter((t) => !used.has(t)) };
+  }, [enriched, extra, venues]);
+
+  const journal = useJournal();
+  const placeRefs = useMemo(() => {
+    const seen = new Set<string>();
+    return [
+      ...places.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat })),
+      ...nearby.map((i) => ({ id: i.id, name: i.name, lat: i.lat, lng: i.lng, cat: i.kind })),
+      ...HIKES.map((h) => ({ id: h.id, name: h.name, lat: h.lat, lng: h.lng, cat: "outdoors" })),
+    ].filter((p) => { const k = p.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  }, [places, nearby]);
 
   const pins: Pin[] = useMemo(() => {
     if (mode === "nearby") return nearby.filter((i) => !kinds.length || kinds.includes(i.kind)).map((i) => ({ id: i.id, name: i.name, lat: i.lat, lng: i.lng, cat: i.kind }));
+    if (mode === "journal") {
+      let n = 0;
+      return sortEntries(journal[day]?.entries ?? []).filter((e) => e.place).map((e) => ({ id: e.place!.id, name: e.place!.name, lat: e.place!.lat, lng: e.place!.lng, cat: CAT_COLOR[e.place!.cat] ? e.place!.cat : "explore", n: ++n }));
+    }
     if (mode === "hike") return [
       ...HIKES.map((h) => ({ id: h.id, name: h.name, lat: h.lat, lng: h.lng, cat: "outdoors" })),
       ...trails.spots.map((s) => ({ id: s.id, name: s.name ?? s.kind, lat: s.lat, lng: s.lng, cat: "sights" })),
@@ -100,7 +145,7 @@ export default function App() {
     ];
     const cat = mode === "plan" ? "explore" : mode;
     return places.filter((p) => p.cat === cat).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat, n: mode === "bar" ? p.crawl : undefined }));
-  }, [mode, places, nearby, kinds, homeKey, trails]);
+  }, [mode, places, nearby, kinds, homeKey, trails, journal, day]);
 
   const crawl = null;
 
@@ -154,11 +199,12 @@ export default function App() {
       </div>
 
       <Sheet snap={sheet} setSnap={setSheet} label={`${mode} details`} title={MODES.find((m) => m.id === mode)!.label}>
-          {selPlace && mode !== "surf" && mode !== "nearby" && mode !== "hike" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
+          {selPlace && mode !== "surf" && mode !== "nearby" && mode !== "hike" && mode !== "journal" && <PlaceDetail p={selPlace} day={day} onClose={() => setSelected(null)} />}
           {mode === "nearby" && <NearbyPanel onMoveHome={() => { setPicking(true); setSheet("closed"); }} onResetHome={() => { store.set("home:v2", null); window.location.reload(); }} items={nearby} kinds={kinds} setKinds={setKinds} selected={selected} onSelect={select} homeInfo={homeInfo} />}
+          {mode === "journal" && <JournalPanel day={day} setDay={setDay} places={placeRefs} selected={selected} onSelect={select} />}
           {mode === "hike" && <HikingPanel ways={trails.ways} spots={trails.spots} selected={selected} onSelect={select} />}
           {mode === "surf" && <SurfPanel day={day} setDay={setDay} selected={selected} onSelect={select} shops={places.filter((p) => p.cat === "surf")} />}
-          {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} selected={selected} onSelect={select} />}
+          {(mode === "bar" || mode === "food") && <VenuePanel cat={mode} day={day} setDay={setDay} places={places.filter((p) => p.cat === mode)} tips={tipsOffMap.filter((t) => t.cat === mode)} selected={selected} onSelect={select} />}
           {mode === "explore" && <ExplorePanel places={places.filter((p) => p.cat === "explore")} selected={selected} onSelect={select} />}
           {mode === "plan" && <PlanPanel />}
       </Sheet>

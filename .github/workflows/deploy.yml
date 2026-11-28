@@ -33,6 +33,9 @@ jobs:
       - name: Pull trails from OpenStreetMap
         run: node scripts/osm-trails.mjs
         continue-on-error: true
+      - name: Pull bars and restaurants from OpenStreetMap
+        run: node scripts/osm-venues.mjs
+        continue-on-error: true
       - name: Fetch Google Places details
         run: npm run enrich
         env:
@@ -43,7 +46,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in public/nearby.json public/trails.json; do [ -f "$f" ] && git add "$f"; done
+          for f in public/nearby.json public/trails.json public/venues.json; do [ -f "$f" ] && git add "$f"; done
           if ! git diff --cached --quiet; then
             git commit -m "Update map data [skip ci]"
             git push || echo "push skipped"

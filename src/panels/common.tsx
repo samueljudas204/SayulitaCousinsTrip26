@@ -1,4 +1,5 @@
 import { TRIP_DAYS } from "../data";
+import { AddToDay } from "./AddToDay";
 import { dayLabel, gmapsDir, openState, PRICE, travelFrom, type FullPlace } from "../lib";
 
 export function DayPicker({ day, setDay }: { day: string; setDay: (d: string) => void }) {
@@ -31,7 +32,7 @@ export function PlaceCard({ p, selected, onSelect, extra, num }: { p: FullPlace;
       <div className="card-top">
         {num ? <span className="num">{num}</span> : null}
         <div className="card-main">
-          <h3>{p.name}{p.e?.discovered ? <span className="tag">via Google</span> : null}</h3>
+          <h3>{p.name}{p.e?.discovered ? <span className="tag">via Google</span> : null}{p.pick && p.osm ? <span className="tag">pick</span> : null}</h3>
           <div className="meta">
             <Stars r={p.e?.rating} n={p.e?.ratingCount} />
             {price ? <b>{price}</b> : null}
@@ -46,6 +47,7 @@ export function PlaceCard({ p, selected, onSelect, extra, num }: { p: FullPlace;
       <div className="links" onClick={(e) => e.stopPropagation()}>
         <a href={gmapsDir(p)} target="_blank" rel="noopener">Directions</a>
         {p.e?.mapsUri ? <a href={p.e.mapsUri} target="_blank" rel="noopener">Google Maps</a> : null}
+        <AddToDay place={{ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat }} />
       </div>
     </article>
   );

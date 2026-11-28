@@ -1,3 +1,4 @@
+import { AddToDay } from "./AddToDay";
 import { useState } from "react";
 import { gmapsDir, km } from "../lib";
 import { HOME } from "../data";
@@ -45,6 +46,7 @@ export function NearbyPanel({ onMoveHome, onResetHome, items, kinds, setKinds, s
               <a href={gmapsDir(i)} target="_blank" rel="noopener">Directions</a>
               {i.phone ? <a href={`tel:${i.phone.replace(/\s/g, "")}`}>{i.phone}</a> : null}
               {i.website && /^https?:\/\//.test(i.website) ? <a href={i.website} target="_blank" rel="noopener">Website</a> : null}
+              <AddToDay place={{ id: i.id, name: i.name, lat: i.lat, lng: i.lng, cat: i.kind }} />
             </div>
           </article>
         ))}

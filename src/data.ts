@@ -21,6 +21,11 @@ export interface Place {
   /** day of week (0 = Sun) -> music/special */
   nights?: Record<number, string>;
   shop?: boolean;
+  /** from OpenStreetMap rather than the curated research list */
+  osm?: boolean;
+  /** has a researched tip */
+  pick?: boolean;
+  cafe?: boolean;
 }
 
 export interface SurfSpot {
@@ -90,7 +95,6 @@ export const PLACES: Place[] = [
   { id: "f5", cat: "food", name: "Tacos al Pastor Diaz", gq: "Tacos al Pastor Diaz Sayulita", lat: 20.8679, lng: -105.4404, type: "Street tacos", price: "$", note: "Tal Ivan is across the street. Late-night fuel." },
   { id: "f6", cat: "food", name: "Burrito Revolution", gq: "Burrito Revolution Sayulita", lat: 20.8684, lng: -105.4409, type: "Burritos", price: "$", note: "Fast and cheap lunch." },
   { id: "f7", cat: "food", name: "ChocoBanana", gq: "Choco Banana Sayulita", lat: 20.8690, lng: -105.4410, type: "Breakfast", price: "$", note: "Classic breakfast by the plaza." },
-  { id: "f8", cat: "food", name: "Achara", gq: "Achara Sayulita", lat: 20.8697, lng: -105.4388, type: "Thai, cocktails", price: "$$", note: "Wed–Sat. Reserve by Instagram DM." },
   { id: "f9", cat: "food", name: "El Itacate", gq: "El Itacate Sayulita", lat: 20.8676, lng: -105.4396, type: "Sit-down tacos", price: "$$", note: "Hibiscus margarita." },
   { id: "f10", cat: "food", name: "Si Señor", gq: "Si Señor Sayulita", lat: 20.8664, lng: -105.4428, type: "Oceanfront", price: "$$", note: "Guacamole and beers on the beach." },
   { id: "f11", cat: "food", name: "Sayulinda Rooftop", gq: "Sayulinda Hotel Sayulita", lat: 20.8669, lng: -105.4420, type: "Rooftop pool day pass", price: "800 MXN (500 credit)", note: "10 AM–6 PM." },

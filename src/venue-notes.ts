@@ -1,0 +1,66 @@
+// Tips for bars and restaurants from Nov 28, 2026 research (jonnymelon.com 2026 guide, whereandwander.com
+// Oct 2026 guide, psimonmyway.com, sayulitalife.com). They are matched to OpenStreetMap places by name.
+// Places with no OSM match show in a "Recommended, not on the map yet" list with a Maps search link.
+export interface VenueTip { m: RegExp; name: string; cat: "bar" | "food"; type: string; note: string; price?: string; where?: string }
+
+export const VENUE_TIPS: VenueTip[] = [
+  // bars
+  { m: /public house/i, name: "Sayulita Public House", cat: "bar", type: "Pub", note: "Burgers, craft beer and tequila drinks; upstairs seats look over the plaza. Sports on screens.", where: "edge of the main plaza" },
+  { m: /sandbar/i, name: "Sayulita Sandbar", cat: "bar", type: "Bar & pickleball", note: "Pickleball courts, burgers and live music. Good group afternoon." },
+  { m: /embers/i, name: "The Embers", cat: "bar", type: "Restaurant & late DJs", note: "Brunch and dinner, then DJs late. Daily happy hour." },
+  { m: /tropical house/i, name: "Tropical House", cat: "bar", type: "Garden restaurant & bar", note: "Mediterranean food in a garden patio, live music." },
+  { m: /esperanza/i, name: "La Esperanza", cat: "bar", type: "Health café & bar", note: "Organic food plus margaritas, mezcal and raicilla." },
+  { m: /aloha/i, name: "Aloha", cat: "bar", type: "Beach bar", note: "Garden on the beach for sunset; blended margaritas.", where: "beach" },
+  { m: /la isla/i, name: "Bar La Isla", cat: "bar", type: "Beach bar", note: "Quiet, rustic beach bar across the river. Margaritas and tostadas.", where: "across the river" },
+  { m: /el patio/i, name: "El Patio", cat: "bar", type: "Beach bar", note: "Micheladas and small plates for a lazy afternoon.", where: "beach" },
+  { m: /lucid/i, name: "Lucid", cat: "bar", type: "Cocktail bar", note: "Live bands, DJs, game nights. Happy hour 4–8 PM; copper-cup mules.", price: "Margaritas ~50 MXN" },
+  // food
+  { m: /anchor/i, name: "Anchor Café", cat: "food", type: "Café · healthy", note: "Smoothie bowls and coffee; easy breakfast." },
+  { m: /miscel[aá]nea/i, name: "Miscelánea Sayulita", cat: "food", type: "Café · brunch", note: "All-day brunch on a nice patio." },
+  { m: /yah.?yah/i, name: "Yah-Yah Café", cat: "food", type: "Café · bagels", note: "Bagels, tuna bowls, Vietnamese iced coffee." },
+  { m: /don bonito/i, name: "Don Bonito Café", cat: "food", type: "Café · grab and go", note: "Smoothies, açaí bowls, toasted sandwiches." },
+  { m: /mugre|another one/i, name: "Mugre Animal Coffee", cat: "food", type: "Coffee bar", note: "Cold brew, frappés, bagels, vegan bowls." },
+  { m: /tierra viva/i, name: "Tierra Viva", cat: "food", type: "Café · international", note: "Shrimp eggs Benedict in a quiet garden." },
+  { m: /tal iv[aá]n/i, name: "Tacos al Pastor Tal Iván", cat: "food", type: "Tacos al pastor", note: "The late-night stop, open until ~3 AM. Two spots: plaza and the bridge.", price: "$" },
+  { m: /purillo/i, name: "Mariscos Purillo's", cat: "food", type: "Seafood · fish tacos", note: "Fried fish or shrimp tacos with a cold beer.", price: "$" },
+  { m: /barr?acuda/i, name: "Barracuda", cat: "food", type: "Seafood", note: "Seafood molcajete and fresh catch; live music. Second spot on the beach.", price: "$$", where: "Calle Delfines" },
+  { m: /venezia/i, name: "Pizza Venezia", cat: "food", type: "Pizza", note: "Big cheap pizza for a late dinner. Good for feeding 14.", price: "~99 MXN large" },
+  { m: /ki.?i no|loro/i, name: "Ki'i No Ramen", cat: "food", type: "Ramen", note: "Biggest ramen menu in town, strong cocktails." },
+  { m: /santa sal/i, name: "Santa Sal", cat: "food", type: "Modern Mexican", note: "Wide menu, churros, swing chairs for photos." },
+  { m: /chile relleno|sayulita caf[eé]/i, name: "Sayulita Café (Casa del Chile Relleno)", cat: "food", type: "Mexican", note: "Famous margaritas; happy hour 4–5 PM." },
+  { m: /fogonera/i, name: "La Fogonera", cat: "food", type: "Burgers & tacos", note: "Many say best burger in town; veggie hibiscus option." },
+  { m: /alas blancas/i, name: "Alas Blancas", cat: "food", type: "Seafood · beach", note: "Bone-marrow tacos and big burgers on the sand.", where: "beach" },
+  { m: /tibur[oó]n/i, name: "El Tiburón", cat: "food", type: "Tex-Mex", note: "Carnitas waffle fries and the Gringo burger.", price: "$$" },
+  { m: /northswell|sabor flavor/i, name: "Northswell Sabor Flavor", cat: "food", type: "Plant-based · gluten-free", note: "Vegan bowls, crêpes and desserts." },
+  { m: /chaman/i, name: "Chamán Creative Kitchen", cat: "food", type: "Garden restaurant", note: "Hibiscus tacos and a cheese board in a garden, on Av. del Palmar near the house.", where: "Av. del Palmar" },
+  { m: /estrella de mar/i, name: "Estrella de Mar", cat: "food", type: "Seafood", note: "Tuna tostadas and ceviche, on Av. del Palmar near the house.", where: "Av. del Palmar" },
+  { m: /kahlo/i, name: "Kahlo", cat: "food", type: "Mixed menu", note: "Chipotle shrimp, seared tuna, burrata pizza. Easy for a mixed group." },
+  { m: /toscana/i, name: "Trattoria Toscana", cat: "food", type: "Italian steakhouse", note: "Cowboy steak and a mini tomahawk.", price: "$$$" },
+  { m: /pechugas/i, name: "Rosticería Las Pechugas", cat: "food", type: "Rotisserie chicken", note: "Best rotisserie chicken in town. Easy takeout for the house.", price: "$" },
+  { m: /yolanda/i, name: "Pollos Yolanda", cat: "food", type: "Grilled chicken", note: "Flame-grilled chicken plates with rice and tortillas.", price: "$" },
+  { m: /coste[nñ]o/i, name: "El Costeño", cat: "food", type: "Beach grill", note: "Grilled fish and huge, cheap margaritas.", price: "$", where: "off Calle Delfines, at the beach" },
+  { m: /naty/i, name: "Naty's Cocina", cat: "food", type: "Mexican · cafeteria style", note: "Pick from trays: mole, cactus tacos.", price: "$" },
+  { m: /real fish taco/i, name: "The Real Fish Taco", cat: "food", type: "Fish tacos", note: "Fresh fish tacos." },
+  { m: /^luna'?s/i, name: "Luna's", cat: "food", type: "Tacos", note: "Big cheap asada and adobada tacos.", price: "$" },
+  { m: /rinconcit/i, name: "El Rinconcito", cat: "food", type: "Tacos", note: "Fast tacos by day, sit-down at night." },
+  { m: /los reyes/i, name: "Taquería Los Reyes", cat: "food", type: "Grill & tacos", note: "Grilled meats, handmade tortillas, veggie options.", price: "$" },
+  { m: /rub[eé]n'?s/i, name: "Rubén's Deli", cat: "food", type: "Deli", note: "Hot grilled sandwiches; beach-day lunches.", where: "Calle Delfines" },
+  { m: /katrina/i, name: "La Katrina", cat: "food", type: "Burgers", note: "Sayulita Suprema burger with shrimp and chipotle." },
+  { m: /pakeke/i, name: "Pakeke", cat: "food", type: "Pancake café", note: "Thin pancakes and smoothies." },
+  { m: /lvnae|lunae/i, name: "Casa Lvnae", cat: "food", type: "Italian · fine dining", note: "Newest elegant spot; good for a celebration dinner.", price: "$$$" },
+  { m: /don juan/i, name: "Don Juan's", cat: "food", type: "Mexican", note: "Local favorite with parking; handles big groups well." },
+  { m: /ulivo/i, name: "L'Ulivo", cat: "food", type: "Italian", note: "Burrata with prosciutto, pastas, Aperol spritz.", price: "$$" },
+  { m: /marcolino|mamma mia/i, name: "Marcolino", cat: "food", type: "Italian", note: "Homemade pastas." },
+  { m: /henshin/i, name: "Henshin Sushi", cat: "food", type: "Omakase", note: "Multi-course omakase at Casa Nawalli. Reserve; closed Sun–Mon.", price: "$$$" },
+  { m: /sushi.?n.?surf/i, name: "Sushi N Surf", cat: "food", type: "Sushi", note: "Central sushi just off the plaza." },
+  { m: /paku/i, name: "Paku Paku", cat: "food", type: "Japanese & Korean", note: "Gyoza, yakisoba, kimchi rice, ramen." },
+  { m: /casa gourmet/i, name: "Casa Gourmet", cat: "food", type: "Bakery", note: "Real croissants; go early." },
+  { m: /paris d[eé]lice/i, name: "Paris Délice", cat: "food", type: "French bakery", note: "Pastries from a Parisian owner." },
+  { m: /mexicolate/i, name: "Mexicolate", cat: "food", type: "Chocolate shop", note: "Spicy chocolate and cacao smoothie bowls." },
+  { m: /buonissimo/i, name: "Buonissimo", cat: "food", type: "Gelato", note: "Get the Ferrero Rocher flavor." },
+  { m: /wakika/i, name: "Wakika", cat: "food", type: "Paletas", note: "Fresh-fruit popsicles." },
+  { m: /el jakal/i, name: "El Jakal", cat: "food", type: "Jackfruit", note: "Jackfruit with mole; vegetarian-friendly." },
+];
+
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const tipFor = (name: string) => VENUE_TIPS.find((t) => t.m.test(norm(name)) || t.m.test(name));
