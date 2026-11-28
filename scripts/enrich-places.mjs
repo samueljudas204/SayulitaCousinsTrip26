@@ -24,19 +24,22 @@ const src = await readFile(new URL("../src/data.ts", import.meta.url), "utf8");
 const block = src.slice(src.indexOf("export const PLACES"), src.indexOf("export interface Excursion"));
 const items = [...block.matchAll(/id: "([^"]+)", cat: "(\w+)"[^\n]*?gq: "([^"]+)"/g)].map((m) => ({ id: m[1], cat: m[2], gq: m[3] }));
 
+let quotaHit = false; // stop calling Google once a daily cap is reached
 async function search(textQuery, max = 1, radius = 6000) {
+  if (quotaHit) throw new Error("skipped: daily quota reached");
   const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": FIELDS },
     body: JSON.stringify({ textQuery, maxResultCount: max, locationBias: { circle: { center: CENTER, radius } } }),
   });
-  if (!r.ok) throw new Error(`searchText ${r.status}: ${await r.text()}`);
+  if (r.status === 429) { quotaHit = true; throw new Error("searchText 429: daily quota reached"); }
+  if (!r.ok) throw new Error(`searchText ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return (await r.json()).places ?? [];
 }
 
 async function photoUri(p) {
   const name = p.photos?.[0]?.name;
-  if (!name) return undefined;
+  if (!name || quotaHit) return undefined;
   const r = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=640&skipHttpRedirect=true`, { headers: { "X-Goog-Api-Key": KEY } });
   if (!r.ok) return undefined;
   return (await r.json()).photoUri;
@@ -78,5 +81,14 @@ for (const [cat, q] of [["bar", "bars in Sayulita Nayarit"], ["bar", "cocktail b
   } catch (e) { console.warn("discover fail", q, e.message); }
 }
 
+// Keep anything a previous run found that this run couldn't refresh (quota, outage).
+try {
+  const prev = JSON.parse(await readFile(new URL("../public/places-enriched.json", import.meta.url), "utf8"));
+  const have = new Set(places.map((p) => p.id));
+  for (const p of prev.places ?? []) if (!have.has(p.id)) places.push(p);
+  if (discovered.length < (prev.discovered ?? []).length / 2) { discovered.length = 0; discovered.push(...prev.discovered); }
+} catch { /* first run */ }
+if (quotaHit) console.warn("Google daily quota reached; kept the saved copy for the rest.");
+if (!places.length) { console.warn("No Google data; keeping the saved copy"); process.exit(0); }
 await writeFile(new URL("../public/places-enriched.json", import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), places, discovered }, null, 0));
 console.log(`wrote ${places.length} places, ${discovered.length} discovered`);

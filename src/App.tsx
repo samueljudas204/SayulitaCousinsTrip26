@@ -97,7 +97,7 @@ export default function App() {
         return e?.lat ? { ...p, lat: e.lat, lng: e.lng!, e } : { ...p, e };
       }),
       ...extra,
-    ];
+    ].filter((p) => p.e?.closed !== "CLOSED_PERMANENTLY");
     const key = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").replace(/^(the|el|la|los|las|bar|cafe)/, "");
     const known = base.filter((p) => p.cat === "bar" || p.cat === "food");
     const used = new Set<VenueTip>();

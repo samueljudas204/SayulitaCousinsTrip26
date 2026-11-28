@@ -20,6 +20,7 @@ export function Stars({ r, n }: { r?: number; n?: number }) {
 }
 
 export function OpenBadge({ p }: { p: FullPlace }) {
+  if (p.e?.closed) return <span className="badge no">{p.e.closed === "CLOSED_TEMPORARILY" ? "Temporarily closed" : "Closed"}</span>;
   const s = openState(p.e?.periods);
   if (!s) return null;
   return <span className={`badge ${s.open ? "ok" : "no"}`}>{s.label}</span>;
