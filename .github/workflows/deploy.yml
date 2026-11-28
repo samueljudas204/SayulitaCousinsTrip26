@@ -36,17 +36,27 @@ jobs:
       - name: Pull bars and restaurants from OpenStreetMap
         run: node scripts/osm-venues.mjs
         continue-on-error: true
+      # Google costs money per call, so code pushes reuse the saved copy. The weekly schedule
+      # and manual runs refresh it (about 80 calls each).
       - name: Fetch Google Places details
+        if: github.event_name != 'push' || hashFiles('public/places-enriched.json') == ''
         run: npm run enrich
         env:
           GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
       - run: npm run build
+      - name: Make sure no API key ended up in the site
+        env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+        run: |
+          if grep -rqE 'AIza[0-9A-Za-z_-]{35}' dist public; then echo "Found something that looks like a Google API key in the build"; exit 1; fi
+          if [ -n "$GOOGLE_MAPS_KEY" ] && grep -rqF "$GOOGLE_MAPS_KEY" dist public; then echo "API key found in the build"; exit 1; fi
+          echo "No API key in the build"
       - name: Save fresh map data to the repo
         if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in public/nearby.json public/trails.json public/venues.json; do [ -f "$f" ] && git add "$f"; done
+          for f in public/nearby.json public/trails.json public/venues.json public/places-enriched.json; do [ -f "$f" ] && git add "$f"; done
           if ! git diff --cached --quiet; then
             git commit -m "Update map data [skip ci]"
             git push || echo "push skipped"
