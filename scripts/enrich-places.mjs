@@ -34,7 +34,9 @@ async function search(textQuery, max = 1, radius = 6000) {
   });
   if (r.status === 429) { quotaHit = true; throw new Error("searchText 429: daily quota reached"); }
   if (!r.ok) throw new Error(`searchText ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return (await r.json()).places ?? [];
+  const j = await r.json();
+  if (!globalThis.__logged) { globalThis.__logged = 1; console.log("search answer fields:", Object.keys(j.places?.[0] ?? {}).join(",")); }
+  return j.places ?? [];
 }
 
 // Up to 3 photos per place (Place Details Photos: 1,000 free a month, then $7 per 1,000).
@@ -45,7 +47,9 @@ async function photoRefs(p) {
   if (p.photos?.length || quotaHit) return p.photos ?? [];
   const r = await fetch(`https://places.googleapis.com/v1/places/${p.id}`, { headers: { "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": "photos" } });
   if (!r.ok) { if (photoFails++ < 3) console.warn("details photos", r.status, (await r.text()).slice(0, 200)); return []; }
-  return (await r.json()).photos ?? [];
+  const j = await r.json();
+  if (!j.photos && photoFails < 2) console.warn("details answer keys:", Object.keys(j).join(","), "| field mask header sent: photos");
+  return j.photos ?? [];
 }
 async function photoList(p, max = 3) {
   const out = [];
