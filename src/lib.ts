@@ -99,7 +99,7 @@ export const store = {
 export interface Enriched {
   id: string; placeId?: string; name?: string; lat?: number; lng?: number; address?: string;
   rating?: number; ratingCount?: number; priceLevel?: string; phone?: string; website?: string; mapsUri?: string;
-  hours?: string[]; periods?: Period[]; photo?: string; summary?: string; reservable?: boolean; liveMusic?: boolean;
+  hours?: string[]; periods?: Period[]; photo?: string; photos?: { url: string; by?: string; byUrl?: string }[]; summary?: string; reservable?: boolean; liveMusic?: boolean;
   cat?: "bar" | "food"; discovered?: boolean; osm?: boolean; closed?: string;
 }
 

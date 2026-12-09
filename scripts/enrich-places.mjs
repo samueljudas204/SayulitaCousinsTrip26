@@ -37,12 +37,20 @@ async function search(textQuery, max = 1, radius = 6000) {
   return (await r.json()).places ?? [];
 }
 
-async function photoUri(p) {
-  const name = p.photos?.[0]?.name;
-  if (!name || quotaHit) return undefined;
-  const r = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=640&skipHttpRedirect=true`, { headers: { "X-Goog-Api-Key": KEY } });
-  if (!r.ok) return undefined;
-  return (await r.json()).photoUri;
+// Up to 3 photos per place (Place Details Photos: 1,000 free a month, then $7 per 1,000).
+// Google asks apps to show the photographer's name, so it's kept with each photo.
+let photoFails = 0;
+async function photoList(p, max = 3) {
+  const out = [];
+  for (const ph of (p.photos ?? []).slice(0, max)) {
+    if (quotaHit) break;
+    const r = await fetch(`https://places.googleapis.com/v1/${ph.name}/media?maxWidthPx=800&skipHttpRedirect=true`, { headers: { "X-Goog-Api-Key": KEY } });
+    if (!r.ok) { if (photoFails++ < 3) console.warn("photo", r.status, (await r.text()).slice(0, 160)); if (r.status === 429) quotaHit = true; continue; }
+    const uri = (await r.json()).photoUri;
+    if (uri) out.push({ url: uri, by: ph.authorAttributions?.[0]?.displayName, byUrl: ph.authorAttributions?.[0]?.uri });
+  }
+  if (!p.photos?.length && photoFails++ < 3) console.warn("no photos field for", p.displayName?.text);
+  return out;
 }
 
 const near = (p) => Math.abs(p.location.latitude - CENTER.latitude) < 0.25 && Math.abs(p.location.longitude - CENTER.longitude) < 0.25;
@@ -55,7 +63,7 @@ async function shape(id, p, extra = {}) {
     hours: p.regularOpeningHours?.weekdayDescriptions, periods: p.regularOpeningHours?.periods,
     summary: p.editorialSummary?.text, reservable: p.reservable, liveMusic: p.liveMusic,
     closed: p.businessStatus && p.businessStatus !== "OPERATIONAL" ? p.businessStatus : undefined,
-    photo: await photoUri(p), ...extra,
+    ...(await (async () => { const ps = await photoList(p); return { photo: ps[0]?.url, photos: ps }; })()), ...extra,
   };
 }
 
@@ -91,4 +99,4 @@ try {
 if (quotaHit) console.warn("Google daily quota reached; kept the saved copy for the rest.");
 if (!places.length) { console.warn("No Google data; keeping the saved copy"); process.exit(0); }
 await writeFile(new URL("../public/places-enriched.json", import.meta.url), JSON.stringify({ updatedAt: new Date().toISOString(), places, discovered }, null, 0));
-console.log(`wrote ${places.length} places, ${discovered.length} discovered`);
+console.log(`wrote ${places.length} places, ${discovered.length} discovered, ${[...places, ...discovered].reduce((a, x) => a + (x.photos?.length ?? 0), 0)} photos`);

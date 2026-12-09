@@ -1,5 +1,6 @@
 import { dowOf, gmapsDir, PRICE, travelFrom, type FullPlace } from "../lib";
-import { OpenBadge, Stars } from "./common";
+import { OpenBadge, pics, Stars } from "./common";
+import { Gallery } from "./Gallery";
 import { AddToDay } from "./AddToDay";
 
 export function PlaceDetail({ p, day, onClose }: { p: FullPlace; day: string; onClose: () => void }) {
@@ -9,7 +10,7 @@ export function PlaceDetail({ p, day, onClose }: { p: FullPlace; day: string; on
   const todayIdx = (dow + 6) % 7;
   return (
     <div className="detail" style={{ ["--c" as any]: `var(--${p.cat})` }}>
-      {e?.photo ? <img className="hero" src={e.photo} alt={p.name} /> : null}
+      <Gallery photos={pics(p)} name={p.name} big />
       <div className="detail-head">
         <h2>{p.name}</h2>
         <button className="x" onClick={onClose} aria-label="Close details">×</button>

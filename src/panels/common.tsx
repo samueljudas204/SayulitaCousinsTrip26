@@ -1,5 +1,7 @@
 import { TRIP_DAYS } from "../data";
 import { AddToDay } from "./AddToDay";
+import { Gallery } from "./Gallery";
+export const pics = (p: FullPlace) => p.e?.photos?.length ? p.e.photos : p.e?.photo ? [{ url: p.e.photo }] : [];
 import { dayLabel, gmapsDir, openState, PRICE, travelFrom, type FullPlace } from "../lib";
 
 export function DayPicker({ day, setDay }: { day: string; setDay: (d: string) => void }) {
@@ -41,8 +43,8 @@ export function PlaceCard({ p, selected, onSelect, extra, num }: { p: FullPlace;
           </div>
           <div className="meta"><OpenBadge p={p} />{p.addr || p.type ? <span>{p.addr ?? p.type}</span> : null}</div>
         </div>
-        {p.e?.photo ? <img className="thumb" src={p.e.photo} alt="" loading="lazy" /> : null}
       </div>
+      {pics(p).length ? <Gallery photos={pics(p)} name={p.name} /> : null}
       {p.note ? <p>{p.note}</p> : null}
       {extra}
       <div className="links" onClick={(e) => e.stopPropagation()}>
