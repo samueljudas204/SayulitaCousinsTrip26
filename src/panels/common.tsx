@@ -49,7 +49,7 @@ export function PlaceCard({ p, selected, onSelect, extra, num }: { p: FullPlace;
       {extra}
       <div className="links" onClick={(e) => e.stopPropagation()}>
         <a href={gmapsDir(p)} target="_blank" rel="noopener">Directions</a>
-        {p.e?.mapsUri ? <a href={p.e.mapsUri} target="_blank" rel="noopener">Google Maps</a> : null}
+        {p.e?.mapsUri ? <a href={p.e.mapsUri} target="_blank" rel="noopener">{pics(p).length ? "Google Maps" : "Photos & reviews"}</a> : null}
         <AddToDay place={{ id: p.id, name: p.name, lat: p.lat, lng: p.lng, cat: p.cat }} />
       </div>
     </article>
