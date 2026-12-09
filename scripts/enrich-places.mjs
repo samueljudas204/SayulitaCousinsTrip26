@@ -40,16 +40,24 @@ async function search(textQuery, max = 1, radius = 6000) {
 // Up to 3 photos per place (Place Details Photos: 1,000 free a month, then $7 per 1,000).
 // Google asks apps to show the photographer's name, so it's kept with each photo.
 let photoFails = 0;
+// Text Search sometimes leaves photos out; then ask Place Details for them (Pro tier, 5,000 free a month).
+async function photoRefs(p) {
+  if (p.photos?.length || quotaHit) return p.photos ?? [];
+  const r = await fetch(`https://places.googleapis.com/v1/places/${p.id}`, { headers: { "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": "photos" } });
+  if (!r.ok) { if (photoFails++ < 3) console.warn("details photos", r.status, (await r.text()).slice(0, 200)); return []; }
+  return (await r.json()).photos ?? [];
+}
 async function photoList(p, max = 3) {
   const out = [];
-  for (const ph of (p.photos ?? []).slice(0, max)) {
+  const refs = await photoRefs(p);
+  for (const ph of refs.slice(0, max)) {
     if (quotaHit) break;
     const r = await fetch(`https://places.googleapis.com/v1/${ph.name}/media?maxWidthPx=800&skipHttpRedirect=true`, { headers: { "X-Goog-Api-Key": KEY } });
     if (!r.ok) { if (photoFails++ < 3) console.warn("photo", r.status, (await r.text()).slice(0, 160)); if (r.status === 429) quotaHit = true; continue; }
     const uri = (await r.json()).photoUri;
     if (uri) out.push({ url: uri, by: ph.authorAttributions?.[0]?.displayName, byUrl: ph.authorAttributions?.[0]?.uri });
   }
-  if (!p.photos?.length && photoFails++ < 3) console.warn("no photos field for", p.displayName?.text);
+  if (!refs.length && photoFails++ < 3) console.warn("no photos for", p.displayName?.text);
   return out;
 }
 
