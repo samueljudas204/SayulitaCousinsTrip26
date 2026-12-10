@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import maplibregl, { type GeoJSONSource, type Map as MLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { HOME } from "./data";
+import { applyLookToMap, type Look } from "./looks";
 
 export interface Pin { id: string; name: string; lat: number; lng: number; cat: string; n?: number }
 export interface Layers { walk: boolean; cart: boolean; track: boolean; highway: boolean }
@@ -19,7 +20,7 @@ const ROUTE_LAYERS: { id: keyof Layers; filter: any; paint: any }[] = [
 
 export default function MapView(props: {
   pins: Pin[]; selected: string | null; onSelect: (id: string) => void;
-  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; lines?: GeoJSON.FeatureCollection | null; onPick?: ((ll: { lat: number; lng: number }) => void) | null; bottomInset?: number;
+  layers: Layers; crawl: [number, number][] | null; focus: string; homeKey?: string; lines?: GeoJSON.FeatureCollection | null; onPick?: ((ll: { lat: number; lng: number }) => void) | null; bottomInset?: number; look?: Look | null; onView?: (v: { lat: number; lng: number; zoom: number }) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -40,9 +41,11 @@ export default function MapView(props: {
     const home = document.createElement("div");
     home.className = "home-pin";
     home.title = "Casa Gallo (location estimated)";
-    home.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 2 11h3v10h5v-6h4v6h5V11h3z" fill="#e2462f" stroke="#fff" stroke-width="1.6"/></svg>`;
+    home.innerHTML = latest.current.look?.hud ? `<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="${latest.current.look.map!.routes.cart}" stroke-width="1.5" stroke-dasharray="4 3"/><circle cx="20" cy="20" r="5" fill="${latest.current.look.map!.routes.cart}"/><path d="M20 0v9M20 31v9M0 20h9M31 20h9" stroke="${latest.current.look.map!.routes.cart}" stroke-width="1.5"/></svg>` : latest.current.look?.id === "card" ? `<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><rect x="7" y="7" width="16" height="16" transform="rotate(45 15 15)" fill="#0b0b0c" stroke="#c9a45c" stroke-width="1.6"/><circle cx="15" cy="15" r="3" fill="#c9a45c"/></svg>` : `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 2 11h3v10h5v-6h4v6h5V11h3z" fill="#e2462f" stroke="#fff" stroke-width="1.6"/></svg>`;
     homeMarker.current = new maplibregl.Marker({ element: home }).setLngLat([HOME.lng, HOME.lat]).setPopup(new maplibregl.Popup({ offset: 16 }).setText(HOME.name)).addTo(m);
 
+    let raf = 0;
+    m.on("move", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const c = m.getCenter(); latest.current.onView?.({ lat: c.lat, lng: c.lng, zoom: m.getZoom() }); }); });
     m.on("load", () => {
       const firstSymbol = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
       for (const r of ROUTE_LAYERS) {
@@ -65,6 +68,7 @@ export default function MapView(props: {
       m.on("click", "pins", pick);
       m.on("mouseenter", "pins", () => (m.getCanvas().style.cursor = "pointer"));
       m.on("mouseleave", "pins", () => (m.getCanvas().style.cursor = ""));
+      applyLookToMap(m, latest.current.look ?? null);
       ready.current = true;
       sync();
     });

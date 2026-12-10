@@ -4,6 +4,10 @@ import MapView, { CAT_COLOR, type Layers, type Pin } from "./MapView";
 import { PLACES, SURF, TRIP_DAYS, type Cat } from "./data";
 import { dayLabel, km, osmPeriods, store, todayInTrip, type Enriched, type FullPlace } from "./lib";
 import { JournalPanel } from "./panels/Journal";
+import { Hud } from "./Hud";
+import { applyLookToPage, currentLook } from "./looks";
+const LOOK = currentLook();
+applyLookToPage(LOOK);
 import { sortEntries, useJournal } from "./journal";
 import { tipFor, VENUE_TIPS, type VenueTip } from "./venue-notes";
 import { SurfPanel } from "./panels/Surf";
@@ -29,6 +33,7 @@ const MODES: { id: Mode; label: string; color: string }[] = [
 ];
 
 export default function App() {
+  const [view, setView] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
   const [mode, setMode] = useState<Mode>(() => store.get("mode", "nearby"));
   const [day, setDay] = useState(() => todayInTrip(TRIP_DAYS));
   const [selected, setSelected] = useState<string | null>(null);
@@ -167,18 +172,19 @@ export default function App() {
   return (
     <div className={`app sheet-${sheet}`}>
       <header className="top">
-        <div className="brand"><b>Sayulita</b><span>{dayLabel(day)}</span></div>
+        <div className="brand"><b>Sayulita</b>{LOOK ? <em className="codename">{LOOK.codename}</em> : null}<span>{LOOK ? `DAY ${String(Math.max(1, TRIP_DAYS.indexOf(day) + 1)).padStart(2, "0")}/${String(TRIP_DAYS.length).padStart(2, "0")} · ${dayLabel(day).toUpperCase()}` : dayLabel(day)}</span></div>
         <nav className="modes" role="tablist">
           {MODES.map((m) => (
             <button key={m.id} role="tab" aria-selected={mode === m.id} style={{ ["--c" as any]: m.color }}
-              onClick={() => { setMode(m.id); setSelected(null); }}>{m.label}</button>
+              onClick={() => { setMode(m.id); setSelected(null); }}>{LOOK?.hud ? <small className="tabno">{String(MODES.indexOf(m) + 1).padStart(2, "0")}</small> : null}{m.label}</button>
           ))}
         </nav>
       </header>
 
       <div className="mapwrap">
-        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey} lines={lines} bottomInset={bottomInset}
+        <MapView pins={pins} selected={selected} onSelect={select} layers={layers} crawl={crawl} focus={mode + homeKey} homeKey={homeKey} lines={lines} bottomInset={bottomInset} look={LOOK} onView={LOOK?.hud ? setView : undefined}
           onPick={picking ? (ll) => { setHome(ll); setPicking(false); } : null} />
+        {LOOK?.hud ? <Hud look={LOOK} view={view} /> : null}
         {picking ? <div className="pick-hint">Tap the map where the house is <button onClick={() => setPicking(false)}>Cancel</button></div> : null}
         <button className="layers-btn" onClick={() => setShowLayers((v) => !v)} aria-expanded={showLayers}>Routes</button>
         {showLayers && (
